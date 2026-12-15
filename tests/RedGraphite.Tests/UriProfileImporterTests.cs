@@ -1,4 +1,5 @@
-using System.Text;\nusing System.Text.Json;
+using System.Text;
+using System.Text.Json;
 using RedGraphite.Core.Profiles;
 using Xunit;
 
@@ -18,7 +19,11 @@ public sealed class UriProfileImporterTests
         Assert.Equal("edge.example", profile.Server);
         Assert.Equal(443, profile.Port);
         Assert.Equal("Main", profile.Name);
-        Assert.DoesNotContain("secret-id", profile.Name);\n        var secret = JsonSerializer.Deserialize<Dictionary<string,string>>(profile.Secret!);\n        Assert.Equal("secret-id", secret!["id"]);\n        Assert.Equal("reality", profile.Options!.Security);\n        Assert.Equal("public-key", profile.Options.PublicKey);
+        Assert.DoesNotContain("secret-id", profile.Name);
+        var secret = JsonSerializer.Deserialize<Dictionary<string,string>>(profile.Secret!);
+        Assert.Equal("secret-id", secret!["id"]);
+        Assert.Equal("reality", profile.Options!.Security);
+        Assert.Equal("public-key", profile.Options.PublicKey);
     }
 
     [Fact]
@@ -31,7 +36,8 @@ public sealed class UriProfileImporterTests
         Assert.Equal(VpnProtocol.Vmess, profile.Protocol);
         Assert.Equal("vmess.example", profile.Server);
         Assert.Equal(8443, profile.Port);
-        Assert.Equal("VMess node", profile.Name);\n        Assert.Contains("secret", profile.Secret);
+        Assert.Equal("VMess node", profile.Name);
+        Assert.Contains("secret", profile.Secret);
     }
 
     [Fact]
@@ -42,13 +48,15 @@ public sealed class UriProfileImporterTests
         Assert.Equal(VpnProtocol.Shadowsocks, profile.Protocol);
         Assert.Equal("ss.example", profile.Server);
         Assert.Equal(8388, profile.Port);
-        Assert.Equal("Fast", profile.Name);\n        Assert.Contains("password", profile.Secret);
+        Assert.Equal("Fast", profile.Name);
+        Assert.Contains("password", profile.Secret);
     }
 
     [Fact]
     public void ReturnsFailuresAndContinuesImporting()
     {
-        var result = _importer.ImportText("not-a-link\nvless://id@valid.example:443#Valid");
+        var result = _importer.ImportText("not-a-link
+vless://id@valid.example:443#Valid");
 
         Assert.Single(result.Profiles);
         Assert.Single(result.Failures);
@@ -57,7 +65,8 @@ public sealed class UriProfileImporterTests
     [Fact]
     public void IgnoresCommentLines()
     {
-        var result = _importer.ImportText("# subscription header\nvless://id@node.example:443");
+        var result = _importer.ImportText("# subscription header
+vless://id@node.example:443");
 
         Assert.Single(result.Profiles);
         Assert.Empty(result.Failures);

@@ -1,4 +1,4 @@
-using System.Text;
+using System.Text;\nusing System.Text.Json;
 using RedGraphite.Core.Profiles;
 using Xunit;
 
@@ -9,16 +9,16 @@ public sealed class UriProfileImporterTests
     private readonly UriProfileImporter _importer = new();
 
     [Fact]
-    public void ImportsVlessUriWithoutPersistingCredentials()
+    public void ImportsVlessUriAndSeparatesCredentialPayload()
     {
-        var result = _importer.ImportText("vless://secret-id@edge.example:443?security=reality#Main");
+        var result = _importer.ImportText("vless://secret-id@edge.example:443?security=reality&pbk=public-key&sid=01#Main");
 
         var profile = Assert.Single(result.Profiles);
         Assert.Equal(VpnProtocol.Vless, profile.Protocol);
         Assert.Equal("edge.example", profile.Server);
         Assert.Equal(443, profile.Port);
         Assert.Equal("Main", profile.Name);
-        Assert.DoesNotContain("secret-id", profile.Name);
+        Assert.DoesNotContain("secret-id", profile.Name);\n        var secret = JsonSerializer.Deserialize<Dictionary<string,string>>(profile.Secret!);\n        Assert.Equal("secret-id", secret!["id"]);\n        Assert.Equal("reality", profile.Options!.Security);\n        Assert.Equal("public-key", profile.Options.PublicKey);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class UriProfileImporterTests
         Assert.Equal(VpnProtocol.Vmess, profile.Protocol);
         Assert.Equal("vmess.example", profile.Server);
         Assert.Equal(8443, profile.Port);
-        Assert.Equal("VMess node", profile.Name);
+        Assert.Equal("VMess node", profile.Name);\n        Assert.Contains("secret", profile.Secret);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class UriProfileImporterTests
         Assert.Equal(VpnProtocol.Shadowsocks, profile.Protocol);
         Assert.Equal("ss.example", profile.Server);
         Assert.Equal(8388, profile.Port);
-        Assert.Equal("Fast", profile.Name);
+        Assert.Equal("Fast", profile.Name);\n        Assert.Contains("password", profile.Secret);
     }
 
     [Fact]

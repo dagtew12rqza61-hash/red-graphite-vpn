@@ -60,7 +60,7 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
         if(enableTun)inbounds.Add(new JsonObject{["type"]="tun",["tag"]="tun-in",["interface_name"]="RedGraphite",["address"]=new JsonArray("172.19.0.1/30"),["auto_route"]=true,["strict_route"]=true,["dns_mode"]="hijack",["stack"]="system"});
         else inbounds.Add(new JsonObject{["type"]="mixed",["tag"]="mixed-in",["listen"]="127.0.0.1",["listen_port"]=2080});
         var root=new JsonObject{
-          ["log"]=new JsonObject{["level"]="info","timestamp"]=true},
+          ["log"]=new JsonObject{["level"]="info",["timestamp"]=true},
           ["dns"]=new JsonObject{
             ["servers"]=new JsonArray(
               new JsonObject{["type"]="https",["tag"]="remote-dns",["server"]="1.1.1.1",["server_port"]=443,["path"]="/dns-query",["tls"]=new JsonObject{["enabled"]=true,["server_name"]="cloudflare-dns.com"},["detour"]="proxy"},

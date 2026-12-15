@@ -33,12 +33,12 @@ public sealed class SubscriptionAutoRefreshService : IAsyncDisposable
                     {
                         try { await _refresh(sub,ct);LogReceived?.Invoke(this,$"Subscription refreshed: {sub.Name}"); }
                         catch(OperationCanceledException) when(ct.IsCancellationRequested){return;}
-                        catch(Exception ex){LogReceived?.Invoke(this,$"Subscription refresh failed ({sub.Name}): {ex.Message}");}
+                        catch(Exception ex){LogReceived?.Invoke(this,$"Subscription refresh failed ({sub.Name}): {ex.GetType().Name}");}
                     }
                 }
             }
             catch(OperationCanceledException) when(ct.IsCancellationRequested){return;}
-            catch(Exception ex){LogReceived?.Invoke(this,$"Subscription scheduler error: {ex.Message}");}
+            catch(Exception ex){LogReceived?.Invoke(this,$"Subscription scheduler error: {ex.GetType().Name}");}
             await Task.Delay(_scanInterval,ct);
         }
     }

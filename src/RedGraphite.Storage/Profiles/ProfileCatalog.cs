@@ -1,4 +1,7 @@
-using System.Text.Json;\nusing System.Security.Cryptography;\nusing System.Text;\nusing RedGraphite.Core.Subscriptions;
+using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
+using RedGraphite.Core.Subscriptions;
 using RedGraphite.Core.Profiles;
 using RedGraphite.Core.Security;
 

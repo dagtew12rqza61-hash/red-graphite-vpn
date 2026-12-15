@@ -35,10 +35,16 @@ public sealed class UriProfileImporter : IProfileImporter
         if (protocol == VpnProtocol.Unknown || string.IsNullOrWhiteSpace(uri.Host))
             throw new ProfileImportException("Протокол не поддерживается или сервер не указан.");
         var query = ParseQuery(uri.Query);
-        var secret = uri.UserInfo;
-        if (string.IsNullOrWhiteSpace(secret) && protocol is VpnProtocol.Vless or VpnProtocol.Trojan)
+        var userInfo = Uri.UnescapeDataString(uri.UserInfo);
+        if (string.IsNullOrWhiteSpace(userInfo) && protocol is VpnProtocol.Vless or VpnProtocol.Trojan)
             throw new ProfileImportException("В ссылке отсутствуют учётные данные.");
-        if (protocol == VpnProtocol.Socks && string.IsNullOrEmpty(secret)) secret = null;
+        string? secret = protocol switch
+        {
+            VpnProtocol.Vless => JsonSerializer.Serialize(new Dictionary<string,string> { ["id"] = userInfo }),
+            VpnProtocol.Trojan => JsonSerializer.Serialize(new Dictionary<string,string> { ["password"] = userInfo }),
+            VpnProtocol.Socks or VpnProtocol.Http or VpnProtocol.Https when !string.IsNullOrEmpty(userInfo) => SerializeUserInfo(userInfo),
+            _ => null
+        };
         var opts = new ProfileConnectionOptions(
             Network: Get(query, "type") ?? Get(query, "network"),
             Security: Get(query, "security"),

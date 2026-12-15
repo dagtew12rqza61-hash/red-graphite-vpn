@@ -1,0 +1,55 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using RedGraphite.Core.Engine;
+using RedGraphite.Core.Profiles;
+
+namespace RedGraphite.Storage.Engine;
+
+public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
+{
+    public string EngineName=>"sing-box";
+    public string Generate(VpnProfile p,string secretJson,bool enableTun=true)
+    {
+        var secrets=EngineProfileOptions.ReadSecrets(secretJson);var o=EngineProfileOptions.Read(p);
+        var outbound=new JsonObject{["tag"]="proxy",["server"]=p.Server,["server_port"]=p.Port??443};
+        switch(p.Protocol)
+        {
+            case VpnProtocol.Vless:
+                outbound["type"]="vless";outbound["uuid"]=EngineProfileOptions.Required(secrets,"id");outbound["flow"]=o.Flow??"";
+                break;
+            case VpnProtocol.Vmess:
+                outbound["type"]="vmess";outbound["uuid"]=EngineProfileOptions.Required(secrets,"uuid");outbound["alter_id"]=o.AlterId;outbound["security"]=o.Method??"auto";
+                break;
+            case VpnProtocol.Trojan:
+                outbound["type"]="trojan";outbound["password"]=EngineProfileOptions.Required(secrets,"password");
+                break;
+            case VpnProtocol.Shadowsocks:
+                outbound["type"]="shadowsocks";outbound["method"]=o.Method??"aes-128-gcm";outbound["password"]=EngineProfileOptions.Required(secrets,"password");
+                break;
+            default:throw new NotSupportedException($"sing-box config generation does not support {p.Protocol}.");
+        }
+        if(!string.IsNullOrWhiteSpace(o.Security)||p.Protocol is VpnProtocol.Trojan)
+        {
+            var tls=new JsonObject{["enabled"]=true,["server_name"]=o.ServerName??p.Server,["insecure"]=o.AllowInsecure};
+            if(!string.IsNullOrWhiteSpace(o.Fingerprint))tls["utls"]=new JsonObject{["enabled"]=true,["fingerprint"]=o.Fingerprint};
+            if(string.Equals(o.Security,"reality",StringComparison.OrdinalIgnoreCase))
+                tls["reality"]=new JsonObject{["enabled"]=true,["public_key"]=o.PublicKey,["short_id"]=o.ShortId};
+            outbound["tls"]=tls;
+        }
+        var network=o.Network?.ToLowerInvariant();
+        if(network=="ws")outbound["transport"]=new JsonObject{["type"]="ws",["path"]=o.Path??"/",["headers"]=new JsonObject{["Host"]=o.Host??p.Server}};
+        else if(network=="grpc")outbound["transport"]=new JsonObject{["type"]="grpc",["service_name"]=o.ServiceName??""};
+        var inbounds=new JsonArray();
+        if(enableTun)inbounds.Add(new JsonObject{["type"]="tun",["tag"]="tun-in",["interface_name"]="RedGraphite",["address"]=new JsonArray("172.19.0.1/30"),["auto_route"]=true,["strict_route"]=true,"stack"="system"});
+        else inbounds.Add(new JsonObject{["type"]="mixed",["tag"]="mixed-in",["listen"]="127.0.0.1","listen_port"]=2080});
+        var root=new JsonObject{
+          ["log"]=new JsonObject{["level"]="info","timestamp"]=true},
+          ["dns"]=new JsonObject{["servers"]=new JsonArray(new JsonObject{["tag"]="remote-dns","address"]="https://1.1.1.1/dns-query","detour"]="proxy",["address_resolver"]="direct"},new JsonObject{["tag"]="direct","address"]="local"},
+            ["final"]="remote-dns","strategy"]="prefer_ipv4"},
+          ["inbounds"]=inbounds,
+          ["outbounds"]=new JsonArray(outbound,new JsonObject{["type"]="direct","tag"]="direct"},new JsonObject{["type"]="block","tag"]="block"}),
+          ["route"]=new JsonObject{["auto_detect_interface"]=true,["final"]="proxy",["rules"]=new JsonArray(new JsonObject{["ip_is_private"]=true,["outbound"]="direct"})}
+        };
+        return root.ToJsonString(new JsonSerializerOptions{WriteIndented=true});
+    }
+}

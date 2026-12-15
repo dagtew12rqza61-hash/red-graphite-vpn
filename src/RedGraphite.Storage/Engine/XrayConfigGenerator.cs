@@ -42,7 +42,7 @@ public sealed class XrayConfigGenerator:IEngineConfigGenerator
                 var users=new JsonArray();
                 if(secrets.TryGetValue("username",out var username))
                     users.Add(new JsonObject{["user"]=username,["pass"]=secrets.GetValueOrDefault("password")??""});
-                var server=new JsonObject{["address"]=p.Server,["port"]=p.Port??(p.Protocol==VpnProtocol.Socks?1080:8080)};
+                var server=new JsonObject{["address"]=p.Server,["port"]=p.Port??(p.Protocol==VpnProtocol.Socks?1080:p.Protocol==VpnProtocol.Https?443:80)};
                 if(users.Count>0)server["users"]=users;
                 outbound=new JsonObject{["tag"]="proxy",["protocol"]=p.Protocol==VpnProtocol.Socks?"socks":"http",["settings"]=new JsonObject{["servers"]=new JsonArray(server)}};
                 break;

@@ -45,7 +45,7 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
                 break;
             default:throw new NotSupportedException($"sing-box config generation does not support {p.Protocol}.");
         }
-        if(!string.IsNullOrWhiteSpace(o.Security)||p.Protocol is VpnProtocol.Trojan)
+        if(!string.IsNullOrWhiteSpace(o.Security)||p.Protocol is VpnProtocol.Trojan or VpnProtocol.Https)
         {
             var tls=new JsonObject{["enabled"]=true,["server_name"]=o.ServerName??p.Server,["insecure"]=o.AllowInsecure};
             if(!string.IsNullOrWhiteSpace(o.Fingerprint))tls["utls"]=new JsonObject{["enabled"]=true,["fingerprint"]=o.Fingerprint};

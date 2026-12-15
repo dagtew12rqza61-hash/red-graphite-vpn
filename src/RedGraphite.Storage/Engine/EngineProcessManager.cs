@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using RedGraphite.Core.Engine;
 
 namespace RedGraphite.Storage.Engine;
@@ -57,7 +58,7 @@ public sealed class EngineProcessManager : IEngineProcessManager
             }
 
             var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-            process.OutputDataReceived += (_, e) => { if (e.Data is not null) LogReceived?.Invoke(this, e.Data); };
+            process.OutputDataReceived += (_, e) => { if (e.Data is not null) LogReceived?.Invoke(this, Redact(e.Data)); };
             process.ErrorDataReceived += (_, e) => { if (e.Data is not null) LogReceived?.Invoke(this, e.Data); };
             process.Exited += (_, _) =>
             {
@@ -141,6 +142,12 @@ public sealed class EngineProcessManager : IEngineProcessManager
     {
         _status = status;
         StatusChanged?.Invoke(this, status);
+    }
+
+    private static string Redact(string line)
+    {
+        var result=Regex.Replace(line,@"(?i)\\b(vless|vmess|trojan|ss)://\\S+","$1://[REDACTED]");
+        return Regex.Replace(result,@"(?i)(""?(?:password|uuid|id|private_key|token)""?\\s*[:=]\\s*"")[^""]*("")","$1[REDACTED]$2");
     }
 
     private static int? SafeExitCode(Process process)

@@ -27,6 +27,8 @@ public sealed class EngineProcessManager : IEngineProcessManager
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_process is { HasExited: false })
                 throw new InvalidOperationException("A VPN engine process is already running.");
+            _process?.Dispose();
+            _process = null;
 
             ValidateRequest(request);
             SetStatus(new EngineRuntimeStatus(EngineProcessState.Starting, request.Engine, null));

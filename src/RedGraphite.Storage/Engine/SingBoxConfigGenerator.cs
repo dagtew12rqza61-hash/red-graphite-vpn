@@ -26,6 +26,13 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
             case VpnProtocol.Shadowsocks:
                 outbound["type"]="shadowsocks";outbound["method"]=o.Method??"aes-128-gcm";outbound["password"]=EngineProfileOptions.Required(secrets,"password");
                 break;
+            case VpnProtocol.Socks:
+            case VpnProtocol.Http:
+            case VpnProtocol.Https:
+                outbound["type"]=p.Protocol==VpnProtocol.Socks?"socks":"http";
+                if(secrets.TryGetValue("username",out var username)){outbound["username"]=username;outbound["password"]=secrets.GetValueOrDefault("password")??"";}
+                if(p.Port is null)outbound["server_port"]=p.Protocol==VpnProtocol.Socks?1080:8080;
+                break;
             default:throw new NotSupportedException($"sing-box config generation does not support {p.Protocol}.");
         }
         if(!string.IsNullOrWhiteSpace(o.Security)||p.Protocol is VpnProtocol.Trojan)

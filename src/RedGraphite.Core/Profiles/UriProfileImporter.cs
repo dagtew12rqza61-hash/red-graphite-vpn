@@ -110,6 +110,12 @@ public sealed class UriProfileImporter : IProfileImporter
             new ProfileConnectionOptions(Method: method, Cipher: method));
     }
 
+    private static string SerializeUserInfo(string value)
+    {
+        var split=value.IndexOf(':');
+        if(split<1) return JsonSerializer.Serialize(new Dictionary<string,string>{{"username",value},{"password",""}});
+        return JsonSerializer.Serialize(new Dictionary<string,string>{{"username",value[..split]},{"password",value[(split+1)..]}});
+    }
     private static Dictionary<string,string> ParseQuery(string query)
     {
         var result = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);

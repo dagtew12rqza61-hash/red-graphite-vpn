@@ -23,7 +23,9 @@ public sealed class ProfileCatalogSecurityTests
             var profile=Assert.Single(await repository.GetAllAsync());
             Assert.NotNull(profile.SecretReference);
             Assert.DoesNotContain("secret-uuid",JsonSerializer.Serialize(profile));
-            Assert.Contains("secret-uuid",await vault.RetrieveAsync(profile.SecretReference!)!);
+            var storedSecret=await vault.RetrieveAsync(profile.SecretReference!);
+            Assert.NotNull(storedSecret);
+            Assert.Contains("secret-uuid",storedSecret);
         }
         finally
         {

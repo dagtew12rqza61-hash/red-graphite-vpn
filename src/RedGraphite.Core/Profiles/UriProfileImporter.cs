@@ -26,6 +26,14 @@ public sealed class UriProfileImporter : IProfileImporter
             {
                 failures.Add(new ImportFailure(SafeInputLabel(line), ex.Message));
             }
+            catch (JsonException)
+            {
+                failures.Add(new ImportFailure(SafeInputLabel(line), "Некорректный JSON в VMess-конфигурации."));
+            }
+            catch (UriFormatException)
+            {
+                failures.Add(new ImportFailure(SafeInputLabel(line), "Некорректный формат URI."));
+            }
         }
 
         return new ImportBatchResult(profiles, failures);

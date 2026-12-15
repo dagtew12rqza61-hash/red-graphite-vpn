@@ -236,6 +236,14 @@ public sealed class EngineInstaller
         finally { TryDeleteFile(probe); }
     }
 
+    public static bool IsSafeArchiveEntry(string destination, string entryName)
+    {
+        if (string.IsNullOrWhiteSpace(entryName) || Path.IsPathRooted(entryName)) return false;
+        var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+        var target = Path.GetFullPath(Path.Combine(destination, entryName.Replace('/', Path.DirectorySeparatorChar)));
+        return target.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void ExtractSafeArchive(string archivePath, string destination)
     {
         var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
@@ -245,7 +253,7 @@ public sealed class EngineInstaller
         long expanded = 0;
         foreach (var entry in archive.Entries)
         {
-            if (string.IsNullOrWhiteSpace(entry.FullName) || Path.IsPathRooted(entry.FullName))
+            if (!IsSafeArchiveEntry(destination, entry.FullName))
                 throw new InvalidDataException("The engine archive contains an unsafe path.");
             var unixType = (entry.ExternalAttributes >> 16) & 0xF000;
             if (unixType == 0xA000)

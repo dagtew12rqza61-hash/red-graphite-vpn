@@ -40,7 +40,7 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
         if(network=="ws")outbound["transport"]=new JsonObject{["type"]="ws",["path"]=o.Path??"/",["headers"]=new JsonObject{["Host"]=o.Host??p.Server}};
         else if(network=="grpc")outbound["transport"]=new JsonObject{["type"]="grpc",["service_name"]=o.ServiceName??""};
         var inbounds=new JsonArray();
-        if(enableTun)inbounds.Add(new JsonObject{["type"]="tun",["tag"]="tun-in",["interface_name"]="RedGraphite",["address"]=new JsonArray("172.19.0.1/30"),["auto_route"]=true,["strict_route"]=true,"stack"="system"});
+        if(enableTun)inbounds.Add(new JsonObject{["type"]="tun",["tag"]="tun-in",["interface_name"]="RedGraphite",["address"]=new JsonArray("172.19.0.1/30"),["auto_route"]=true,["strict_route"]=true,["stack"]="system"});
         else inbounds.Add(new JsonObject{["type"]="mixed",["tag"]="mixed-in",["listen"]="127.0.0.1","listen_port"]=2080});
         var root=new JsonObject{
           ["log"]=new JsonObject{["level"]="info","timestamp"]=true},

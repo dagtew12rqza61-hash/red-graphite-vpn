@@ -41,7 +41,7 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
             case VpnProtocol.Https:
                 outbound["type"]=p.Protocol==VpnProtocol.Socks?"socks":"http";
                 if(secrets.TryGetValue("username",out var username)){outbound["username"]=username;outbound["password"]=secrets.GetValueOrDefault("password")??"";}
-                if(p.Port is null)outbound["server_port"]=p.Protocol==VpnProtocol.Socks?1080:8080;
+                if(p.Port is null)outbound["server_port"]=p.Protocol==VpnProtocol.Socks?1080:p.Protocol==VpnProtocol.Https?443:80;
                 break;
             default:throw new NotSupportedException($"sing-box config generation does not support {p.Protocol}.");
         }

@@ -17,19 +17,26 @@ public sealed class ProfileCatalog
         =>ImportBatchAsync(_importer.ImportText(text),group,cancellationToken);
     public async Task<ProfileCatalogImportResult> ImportBatchAsync(ImportBatchResult parsed,string? group=null,CancellationToken cancellationToken=default)
     {
-        var existing=await _repository.GetAllAsync(cancellationToken);
+        var existing=(await _repository.GetAllAsync(cancellationToken)).ToList();
         var keys=existing.Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var added=0;var duplicates=0;var now=DateTimeOffset.UtcNow;
         foreach(var item in parsed.Profiles)
         {
-            if(string.IsNullOrWhiteSpace(item.Secret)&&!keys.Add(Key(item))){duplicates++;continue;}
+            var duplicate=false;
+            if(string.IsNullOrWhiteSpace(item.Secret)) duplicate=!keys.Add(Key(item));
+            else
+                foreach(var candidate in existing)
+                    if(await EquivalentAsync(item,candidate,cancellationToken)){duplicate=true;break;}
+            if(duplicate){duplicates++;continue;}
             string? reference=null;
             try
             {
                 if(!string.IsNullOrWhiteSpace(item.Secret)) reference=await _vault.StoreAsync(item.Secret,cancellationToken);
                 var profile=new VpnProfile(Guid.NewGuid(),item.Name,item.Protocol,item.Server,item.Port,group,now,now,reference,
                     item.Options is null?null:JsonSerializer.Serialize(item.Options));
-                await _repository.SaveAsync(profile,cancellationToken);added++;
+                await _repository.SaveAsync(profile,cancellationToken);
+                existing.Add(profile);
+                added++;
             }
             catch
             {

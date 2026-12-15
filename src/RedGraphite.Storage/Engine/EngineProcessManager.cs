@@ -8,7 +8,8 @@ public sealed class EngineProcessManager : IEngineProcessManager
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly IEngineConfigValidator _validator;
 
-    public EngineProcessManager(IEngineConfigValidator? validator = null)\n    { _validator = validator ?? new EngineConfigValidator(); }
+    public EngineProcessManager(IEngineConfigValidator? validator = null)
+    { _validator = validator ?? new EngineConfigValidator(); }
     private Process? _process;
     private EngineRuntimeStatus _status = new(EngineProcessState.Stopped, null, null);
     private bool _disposed;

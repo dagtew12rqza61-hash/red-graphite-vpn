@@ -11,7 +11,7 @@ public sealed class XrayConfigGenerator:IEngineConfigGenerator
     public string Generate(VpnProfile p,string secretJson,bool enableTun=true)
     {
         var secrets=EngineProfileOptions.ReadSecrets(secretJson);var o=EngineProfileOptions.Read(p);
-        if(p.Protocol is VpnProtocol.Vless or VpnProtocol.Vmess or VpnProtocol.Trojan)
+        if(p.Protocol is VpnProtocol.Vless or VpnProtocol.Vmess or VpnProtocol.Trojan or VpnProtocol.Https)
         {
             var network=o.Network?.ToLowerInvariant();
             if(network is not (null or "" or "tcp" or "ws" or "websocket" or "grpc"))
@@ -50,7 +50,7 @@ public sealed class XrayConfigGenerator:IEngineConfigGenerator
         }
         if(p.Protocol is VpnProtocol.Vless or VpnProtocol.Vmess or VpnProtocol.Trojan)
         {
-            var security=p.Protocol==VpnProtocol.Trojan&&NormalizeSecurity(o.Security)=="none"?"tls":NormalizeSecurity(o.Security);
+            var security=p.Protocol is VpnProtocol.Trojan or VpnProtocol.Https && NormalizeSecurity(o.Security)=="none"?"tls":NormalizeSecurity(o.Security);
             var stream=new JsonObject{["network"]=NormalizeNetwork(o.Network),["security"]=security};
             if(security=="reality")
                 stream["realitySettings"]=new JsonObject{["serverName"]=o.ServerName??p.Server,["fingerprint"]=o.Fingerprint??"chrome",["publicKey"]=o.PublicKey,["shortId"]=o.ShortId,["spiderX"]=o.SpiderX??""};

@@ -73,7 +73,7 @@ $restoreFailure = $null
 Write-Host "[1/5] Baseline captured: $($baselineRoutes.Count) routes; $($baselineDns.Count) DNS adapter entries."
 try {
     Write-Host "[2/5] Starting sing-box TUN engine..."
-    $engine = Start-Process -FilePath $SingBoxPath -ArgumentList @("run", "-c", $ConfigPath) -WorkingDirectory (Split-Path -Parent $SingBoxPath) -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
+    $engine = Start-Process -FilePath $SingBoxPath -ArgumentList ('run -c "' + $ConfigPath + '"' ) -WorkingDirectory (Split-Path -Parent $SingBoxPath) -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
     Wait-ForCondition {
         $engine.Refresh()
         if ($engine.HasExited) { throw "sing-box exited during startup (exit code $($engine.ExitCode))." }
@@ -81,9 +81,9 @@ try {
     } $StartupTimeoutSeconds "Route to $ProbeIp did not switch to TUN interface '$TunInterfaceAlias'."
     Write-Host "[3/5] Route probe is using TUN interface '$TunInterfaceAlias'."
 
-    $resolved = Resolve-DnsName -Name $DnsProbeName -Type A -DnsOnly -ErrorAction Stop | Where-Object { $_.IPAddress } | Select-Object -First 1
+    $resolved = Resolve-DnsName -Name $DnsProbeName -Server $ProbeIp -Type A -DnsOnly -NoHostsFile -ErrorAction Stop | Where-Object { $_.IPAddress } | Select-Object -First 1
     if ($null -eq $resolved) { throw "DNS probe returned no IPv4 address." }
-    Write-Host "[4/5] DNS probe succeeded for $DnsProbeName."
+    Write-Host "[4/5] DNS query to $ProbeIp succeeded for $DnsProbeName."
     $engine.Refresh()
     if ($engine.HasExited) { throw "sing-box exited before disconnect test." }
 }

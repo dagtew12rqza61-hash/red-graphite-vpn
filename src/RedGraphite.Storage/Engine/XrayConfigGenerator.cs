@@ -11,6 +11,16 @@ public sealed class XrayConfigGenerator:IEngineConfigGenerator
     public string Generate(VpnProfile p,string secretJson,bool enableTun=true)
     {
         var secrets=EngineProfileOptions.ReadSecrets(secretJson);var o=EngineProfileOptions.Read(p);
+        if(p.Protocol is VpnProtocol.Vless or VpnProtocol.Vmess or VpnProtocol.Trojan)
+        {
+            var network=o.Network?.ToLowerInvariant();
+            if(network is not (null or "" or "tcp" or "ws" or "websocket" or "grpc"))
+                throw new NotSupportedException($"Xray transport '{network}' is not implemented by this config generator.");
+            if(o.Security is not (null or "" or "none" or "tls" or "reality"))
+                throw new NotSupportedException($"Xray security '{o.Security}' is not supported.");
+            if(string.Equals(o.Security,"reality",StringComparison.OrdinalIgnoreCase)&&p.Protocol!=VpnProtocol.Vless)
+                throw new NotSupportedException("Reality is currently supported only for VLESS profiles.");
+        }
         JsonObject outbound;
         switch(p.Protocol)
         {

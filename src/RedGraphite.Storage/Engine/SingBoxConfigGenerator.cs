@@ -13,9 +13,9 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
         var secrets=EngineProfileOptions.ReadSecrets(secretJson);var o=EngineProfileOptions.Read(p);
         if(p.Protocol is VpnProtocol.Vless or VpnProtocol.Vmess or VpnProtocol.Trojan)
         {
-            var network=o.Network?.ToLowerInvariant();
-            if(network is not (null or "" or "tcp" or "ws" or "websocket" or "grpc"))
-                throw new NotSupportedException($"sing-box transport '{network}' is not implemented by this config generator.");
+            var transportName=o.Network?.ToLowerInvariant();
+            if(transportName is not (null or "" or "tcp" or "ws" or "websocket" or "grpc"))
+                throw new NotSupportedException($"sing-box transport '{transportName}' is not implemented by this config generator.");
             if(o.Security is not (null or "" or "none" or "tls" or "reality"))
                 throw new NotSupportedException($"sing-box security '{o.Security}' is not supported.");
             if(string.Equals(o.Security,"reality",StringComparison.OrdinalIgnoreCase)&&p.Protocol!=VpnProtocol.Vless)

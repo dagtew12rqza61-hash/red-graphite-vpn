@@ -164,7 +164,7 @@ public sealed class EngineInstaller
                 if (string.IsNullOrWhiteSpace(version))
                     throw new InvalidDataException("The installed engine did not return a version.");
 
-                if (backupCreated) Directory.Delete(backupPath, recursive: true);
+                if (backupCreated) TryDeleteDirectory(backupPath);
                 return new EngineInstallResult(engine, version, finalExecutable, actualHash, releaseUrl);
             }
             catch

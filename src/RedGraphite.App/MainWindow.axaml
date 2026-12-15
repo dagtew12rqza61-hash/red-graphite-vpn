@@ -40,7 +40,11 @@
           </Grid>
           <StackPanel Spacing="5">
             <TextBlock Text="Путь к исполняемому файлу" Foreground="#9298A3" FontSize="12"/>
-            <TextBox x:Name="EnginePathText" Text="engines\sing-box\sing-box.exe"/>
+            <TextBox x:Name="EnginePathText" Text=""/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="InstallEnginesButton" Content="УСТАНОВИТЬ / ОБНОВИТЬ ДВИЖКИ" Padding="16,9"/>
+            <TextBlock x:Name="EngineInstallStatusText" Text="Движки не проверены" Foreground="#A7ABB4" VerticalAlignment="Center"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬСЯ" Background="#D92332" Foreground="White" Padding="22,10"/>

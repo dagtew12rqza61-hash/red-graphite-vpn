@@ -29,7 +29,7 @@ public sealed class DpapiSecretVaultTests
     }
 
     [Fact]
-    public void RejectsMalformedSecretReferences()
+    public async Task RejectsMalformedSecretReferences()
     {
         if (!OperatingSystem.IsWindows())
             return;
@@ -38,7 +38,7 @@ public sealed class DpapiSecretVaultTests
         try
         {
             var vault = new DpapiSecretVault(directory);
-            Assert.Throws<ArgumentException>(() => vault.DeleteAsync("../outside"));
+            await Assert.ThrowsAsync<ArgumentException>(() => vault.DeleteAsync("../outside"));
         }
         finally
         {

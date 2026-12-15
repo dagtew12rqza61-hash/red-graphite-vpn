@@ -67,7 +67,7 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
               new JsonObject{["type"]="local",["tag"]="direct"}),
             ["final"]="remote-dns",["strategy"]="prefer_ipv4"},
           ["inbounds"]=inbounds,
-          ["outbounds"]=new JsonArray(outbound,new JsonObject{["type"]="direct","tag"]="direct"},new JsonObject{["type"]="block","tag"]="block"}),
+          ["outbounds"]=new JsonArray(outbound,new JsonObject{["type"]="direct",["tag"]="direct"},new JsonObject{["type"]="block",["tag"]="block"}),
           ["route"]=new JsonObject{["auto_detect_interface"]=true,["final"]="proxy",["rules"]=new JsonArray(new JsonObject{["ip_is_private"]=true,["outbound"]="direct"})}
         };
         return root.ToJsonString(new JsonSerializerOptions{WriteIndented=true});

@@ -38,15 +38,18 @@ public sealed class XrayConfigGenerator:IEngineConfigGenerator
                 break;
             default: throw new NotSupportedException($"Xray config generation does not support {p.Protocol}.");
         }
-        var security=p.Protocol==VpnProtocol.Trojan&&NormalizeSecurity(o.Security)=="none"?"tls":NormalizeSecurity(o.Security);
-        var stream=new JsonObject{["network"]=NormalizeNetwork(o.Network),["security"]=security};
-        if(security=="reality")
-            stream["realitySettings"]=new JsonObject{["serverName"]=o.ServerName??p.Server,["fingerprint"]=o.Fingerprint??"chrome",["publicKey"]=o.PublicKey,["shortId"]=o.ShortId,["spiderX"]=o.SpiderX??""};
-        else if(security=="tls"||p.Protocol==VpnProtocol.Trojan)
-            stream["tlsSettings"]=new JsonObject{["serverName"]=o.ServerName??p.Server,["fingerprint"]=o.Fingerprint??"chrome",["allowInsecure"]=o.AllowInsecure};
-        if(NormalizeNetwork(o.Network)=="ws")stream["wsSettings"]=new JsonObject{["path"]=o.Path??"/",["headers"]=new JsonObject{["Host"]=o.Host??o.ServerName??p.Server}};
-        if(NormalizeNetwork(o.Network)=="grpc")stream["grpcSettings"]=new JsonObject{["serviceName"]=o.ServiceName??""};
-        outbound["streamSettings"]=stream;
+        if(p.Protocol is VpnProtocol.Vless or VpnProtocol.Vmess or VpnProtocol.Trojan)
+        {
+            var security=p.Protocol==VpnProtocol.Trojan&&NormalizeSecurity(o.Security)=="none"?"tls":NormalizeSecurity(o.Security);
+            var stream=new JsonObject{["network"]=NormalizeNetwork(o.Network),["security"]=security};
+            if(security=="reality")
+                stream["realitySettings"]=new JsonObject{["serverName"]=o.ServerName??p.Server,["fingerprint"]=o.Fingerprint??"chrome",["publicKey"]=o.PublicKey,["shortId"]=o.ShortId,["spiderX"]=o.SpiderX??""};
+            else if(security=="tls")
+                stream["tlsSettings"]=new JsonObject{["serverName"]=o.ServerName??p.Server,["fingerprint"]=o.Fingerprint??"chrome",["allowInsecure"]=o.AllowInsecure};
+            if(NormalizeNetwork(o.Network)=="ws")stream["wsSettings"]=new JsonObject{["path"]=o.Path??"/",["headers"]=new JsonObject{["Host"]=o.Host??o.ServerName??p.Server}};
+            if(NormalizeNetwork(o.Network)=="grpc")stream["grpcSettings"]=new JsonObject{["serviceName"]=o.ServiceName??""};
+            outbound["streamSettings"]=stream;
+        }
         var root=new JsonObject{["log"]=new JsonObject{["loglevel"]="warning"},["inbounds"]=new JsonArray(new JsonObject{["tag"]="socks-in",["listen"]="127.0.0.1",["port"]=10808,["protocol"]="socks",["settings"]=new JsonObject{["udp"]=true}}),["outbounds"]=new JsonArray(outbound,new JsonObject{["tag"]="direct",["protocol"]="freedom"},new JsonObject{["tag"]="block",["protocol"]="blackhole"}),["routing"]=new JsonObject{["domainStrategy"]="AsIs",["rules"]=new JsonArray(new JsonObject{["type"]="field",["ip"]=new JsonArray("geoip:private"),["outboundTag"]="direct"})}};
         return root.ToJsonString(new JsonSerializerOptions{WriteIndented=true});
     }

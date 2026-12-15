@@ -28,13 +28,13 @@ public partial class MainWindow:Window
         AvaloniaXamlLoader.Load(this);
         _engineManager.StatusChanged+=OnStatusChanged;
         _engineManager.LogReceived+=OnLogReceived;
-        FindControl<Button>("ConnectButton")!.Click+=async (_,_)=>await ConnectAsync();
-        FindControl<Button>("DisconnectButton")!.Click+=async (_,_)=>await DisconnectAsync();
-        FindControl<Button>("RefreshProfilesButton")!.Click+=async (_,_)=>await LoadProfilesAsync();
-        FindControl<Button>("ImportProfilesButton")!.Click+=async (_,_)=>await ImportProfilesAsync();
-        FindControl<Button>("AddSubscriptionButton")!.Click+=async (_,_)=>await AddSubscriptionAsync();
-        FindControl<Button>("RefreshSubscriptionsButton")!.Click+=async (_,_)=>await RefreshSubscriptionsAsync();
-        FindControl<ComboBox>("EngineSelector")!.SelectionChanged+=(_,_)=>UpdateEnginePath();
+        this.FindControl<Button>("ConnectButton")!.Click+=async (_,_)=>await ConnectAsync();
+        this.FindControl<Button>("DisconnectButton")!.Click+=async (_,_)=>await DisconnectAsync();
+        this.FindControl<Button>("RefreshProfilesButton")!.Click+=async (_,_)=>await LoadProfilesAsync();
+        this.FindControl<Button>("ImportProfilesButton")!.Click+=async (_,_)=>await ImportProfilesAsync();
+        this.FindControl<Button>("AddSubscriptionButton")!.Click+=async (_,_)=>await AddSubscriptionAsync();
+        this.FindControl<Button>("RefreshSubscriptionsButton")!.Click+=async (_,_)=>await RefreshSubscriptionsAsync();
+        this.FindControl<ComboBox>("EngineSelector")!.SelectionChanged+=(_,_)=>UpdateEnginePath();
         Opened+=async (_,_)=>await InitializeAsync();
         Closed+=async (_,_)=>await ShutdownAsync();
         UpdateEnginePath();
@@ -74,7 +74,7 @@ public partial class MainWindow:Window
     {
         if(_profileRepository is null)return;
         var profiles=await _profileRepository.GetAllAsync();
-        var selector=FindControl<ComboBox>("ProfileSelector")!;
+        var selector=this.FindControl<ComboBox>("ProfileSelector")!;
         selector.ItemsSource=profiles;selector.SelectedIndex=profiles.Count>0?0:-1;
         SetError(profiles.Count==0?"Профилей пока нет. Вставьте URI профиля и нажмите «Импортировать».":$"Загружено профилей: {profiles.Count}");
     }
@@ -84,11 +84,11 @@ public partial class MainWindow:Window
         try
         {
             if(_catalog is null)throw new InvalidOperationException("Хранилище не готово.");
-            var input=FindControl<TextBox>("ProfileImportTextBox")!.Text??string.Empty;
+            var input=this.FindControl<TextBox>("ProfileImportTextBox")!.Text??string.Empty;
             if(string.IsNullOrWhiteSpace(input))throw new InvalidOperationException("Вставьте одну или несколько ссылок профилей.");
             var result=await _catalog.ImportTextAsync(input);
             await LoadProfilesAsync();
-            FindControl<TextBox>("ProfileImportTextBox")!.Text=string.Empty;
+            this.FindControl<TextBox>("ProfileImportTextBox")!.Text=string.Empty;
             SetError($"Импортировано: {result.Added}; дубликатов: {result.SkippedAsDuplicates}; ошибок: {result.Failures.Count}.");
             AppendLog($"Profile import complete. Added={result.Added}; duplicates={result.SkippedAsDuplicates}; failures={result.Failures.Count}. Credentials stored in DPAPI.");
         }
@@ -100,14 +100,14 @@ public partial class MainWindow:Window
         try
         {
             if(_subscriptionRepository is null)throw new InvalidOperationException("Хранилище не готово.");
-            var name=FindControl<TextBox>("SubscriptionNameText")!.Text?.Trim();
-            var url=FindControl<TextBox>("SubscriptionUrlText")!.Text?.Trim();
+            var name=this.FindControl<TextBox>("SubscriptionNameText")!.Text?.Trim();
+            var url=this.FindControl<TextBox>("SubscriptionUrlText")!.Text?.Trim();
             if(string.IsNullOrWhiteSpace(name)||!Uri.TryCreate(url,UriKind.Absolute,out var source))
                 throw new InvalidOperationException("Укажите название и корректный URL подписки.");
             var subscription=new VpnSubscription(Guid.NewGuid(),name,source,RefreshIntervalMinutes:360);
             await _subscriptionRepository.SaveAsync(subscription);
-            FindControl<TextBox>("SubscriptionNameText")!.Text=string.Empty;
-            FindControl<TextBox>("SubscriptionUrlText")!.Text=string.Empty;
+            this.FindControl<TextBox>("SubscriptionNameText")!.Text=string.Empty;
+            this.FindControl<TextBox>("SubscriptionUrlText")!.Text=string.Empty;
             await LoadSubscriptionsAsync();
             await RefreshOneSubscriptionAsync(subscription,CancellationToken.None);
             await LoadProfilesAsync();
@@ -120,7 +120,7 @@ public partial class MainWindow:Window
         if(_subscriptionRepository is null)return;
         var subs=await _subscriptionRepository.GetAllAsync();
         var summary=subs.Count==0?"Подписки не добавлены.":string.Join(Environment.NewLine,subs.Select(s=>$"• {s.Name} — {(s.LastUpdated is null?"ожидает обновления":s.LastUpdated.Value.ToLocalTime().ToString("g"))}{(s.LastError is null?"": " · ошибка обновления")}"));
-        FindControl<TextBlock>("SubscriptionSummaryText")!.Text=summary;
+        this.FindControl<TextBlock>("SubscriptionSummaryText")!.Text=summary;
     }
 
     private async Task RefreshSubscriptionsAsync()
@@ -159,9 +159,9 @@ public partial class MainWindow:Window
         try
         {
             if(!_initialized||_connection is null)throw new InvalidOperationException("Хранилище ещё не инициализировано.");
-            var profile=FindControl<ComboBox>("ProfileSelector")!.SelectedItem as VpnProfile??throw new InvalidOperationException("Сначала выберите профиль.");
-            var engine=FindControl<ComboBox>("EngineSelector")!.SelectedIndex==1?VpnEngineKind.Xray:VpnEngineKind.SingBox;
-            var executable=FindControl<TextBox>("EnginePathText")!.Text?.Trim();
+            var profile=this.FindControl<ComboBox>("ProfileSelector")!.SelectedItem as VpnProfile??throw new InvalidOperationException("Сначала выберите профиль.");
+            var engine=this.FindControl<ComboBox>("EngineSelector")!.SelectedIndex==1?VpnEngineKind.Xray:VpnEngineKind.SingBox;
+            var executable=this.FindControl<TextBox>("EnginePathText")!.Text?.Trim();
             if(string.IsNullOrWhiteSpace(executable))throw new InvalidOperationException("Укажите путь к исполняемому файлу движка.");
             await _connection.ConnectAsync(profile.Id,engine,Path.GetFullPath(executable),engine==VpnEngineKind.SingBox);
             SetError("Движок запущен. Для TUN проверьте журнал и права Windows.");
@@ -177,32 +177,32 @@ public partial class MainWindow:Window
 
     private void UpdateEnginePath()
     {
-        var engine=FindControl<ComboBox>("EngineSelector")?.SelectedIndex==1?"xray":"sing-box";
+        var engine=this.FindControl<ComboBox>("EngineSelector")?.SelectedIndex==1?"xray":"sing-box";
         var path=Path.Combine(AppContext.BaseDirectory,"engines",engine,engine=="xray"?"xray.exe":"sing-box.exe");
-        var control=FindControl<TextBox>("EnginePathText");if(control is not null)control.Text=path;
+        var control=this.FindControl<TextBox>("EnginePathText");if(control is not null)control.Text=path;
     }
 
     private void OnStatusChanged(object? sender,EngineRuntimeStatus status)
     {
         Dispatcher.UIThread.Post(()=>
         {
-            FindControl<TextBlock>("EngineStateText")!.Text=status.State switch
+            this.FindControl<TextBlock>("EngineStateText")!.Text=status.State switch
             {
                 EngineProcessState.Running=>"ДВИЖОК РАБОТАЕТ",EngineProcessState.Starting=>"ЗАПУСК",
                 EngineProcessState.Stopping=>"ОСТАНОВКА",EngineProcessState.Faulted=>"ОШИБКА",_=>"ОТКЛЮЧЕНО"
             };
-            FindControl<TextBlock>("EngineDetailsText")!.Text=status.Error??(status.ProcessId is int pid?$"{status.Engine} · PID {pid}":"VPN-подключение не активно");
-            FindControl<Button>("ConnectButton")!.IsEnabled=status.State is EngineProcessState.Stopped or EngineProcessState.Faulted;
-            FindControl<Button>("DisconnectButton")!.IsEnabled=status.State is EngineProcessState.Running or EngineProcessState.Starting;
+            this.FindControl<TextBlock>("EngineDetailsText")!.Text=status.Error??(status.ProcessId is int pid?$"{status.Engine} · PID {pid}":"VPN-подключение не активно");
+            this.FindControl<Button>("ConnectButton")!.IsEnabled=status.State is EngineProcessState.Stopped or EngineProcessState.Faulted;
+            this.FindControl<Button>("DisconnectButton")!.IsEnabled=status.State is EngineProcessState.Running or EngineProcessState.Starting;
             if(status.Error is not null)SetError(status.Error);
             AppendLog($"Engine state: {status.State}");
         });
     }
     private void OnLogReceived(object? sender,string line)=>Dispatcher.UIThread.Post(()=>AppendLog(line));
-    private void SetError(string message)=>Dispatcher.UIThread.Post(()=>FindControl<TextBlock>("ErrorText")!.Text=message);
+    private void SetError(string message)=>Dispatcher.UIThread.Post(()=>this.FindControl<TextBlock>("ErrorText")!.Text=message);
     private void AppendLog(string line)
     {
-        var control=FindControl<TextBlock>("LogText");if(control is null)return;
+        var control=this.FindControl<TextBlock>("LogText");if(control is null)return;
         var combined=$"{control.Text}{Environment.NewLine}{DateTimeOffset.Now:HH:mm:ss} {line}";
         control.Text=combined.Length>16000?combined[^16000..]:combined;
     }

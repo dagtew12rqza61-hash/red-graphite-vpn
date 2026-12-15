@@ -1,17 +1,10 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="RedGraphite.App.MainWindow"
-        Title="RED GRAPHITE VPN"
-        Width="1100" Height="720"
-        MinWidth="860" MinHeight="560"
-        Background="#111318">
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RedGraphite.App.MainWindow" Title="RED GRAPHITE VPN" Width="1100" Height="760"
+        MinWidth="860" MinHeight="620" Background="#111318">
   <Grid ColumnDefinitions="220,*">
     <Border Grid.Column="0" Background="#171A20" Padding="20">
       <StackPanel Spacing="22">
-        <StackPanel Spacing="3">
-          <TextBlock Text="RED GRAPHITE" FontSize="20" FontWeight="Bold" Foreground="#F2F2F2"/>
-          <TextBlock Text="VPN CLIENT" FontSize="11" Foreground="#E53945"/>
-        </StackPanel>
+        <StackPanel Spacing="3"><TextBlock Text="RED GRAPHITE" FontSize="20" FontWeight="Bold" Foreground="#F2F2F2"/><TextBlock Text="VPN CLIENT" FontSize="11" Foreground="#E53945"/></StackPanel>
         <Border Height="1" Background="#30343D"/>
         <TextBlock Text="Главная" Foreground="#FFFFFF" FontSize="15"/>
         <TextBlock Text="Конфигурации" Foreground="#A7ABB4"/>
@@ -23,28 +16,50 @@
         <TextBlock Text="Настройки" Foreground="#A7ABB4"/>
       </StackPanel>
     </Border>
-    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Margin="30">
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" Margin="30">
       <StackPanel Spacing="6">
         <TextBlock Text="Главная" FontSize="27" FontWeight="SemiBold" Foreground="#F2F2F2"/>
-        <TextBlock Text="Управление VPN-подключением" Foreground="#9298A3"/>
+        <TextBlock Text="Защищённое управление VPN-подключением" Foreground="#9298A3"/>
       </StackPanel>
-      <Border Grid.Row="1" Margin="0,24,0,18" Padding="24" CornerRadius="10"
-              BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
-        <StackPanel Spacing="12">
-          <TextBlock x:Name="EngineStateText" Text="ДВИЖОК ОСТАНОВЛЕН" Foreground="#E53945" FontSize="13" FontWeight="Bold"/>
-          <TextBlock x:Name="EngineDetailsText" Text="VPN-подключение не активно" Foreground="#F2F2F2" FontSize="22"/>
-          <TextBlock Text="Подключение профиля будет доступно после реализации генератора конфигураций и системной маршрутизации."
-                     Foreground="#A7ABB4" TextWrapping="Wrap" MaxWidth="680"/>
+      <Border Grid.Row="1" Margin="0,22,0,16" Padding="22" CornerRadius="10" BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
+        <StackPanel Spacing="14">
+          <TextBlock x:Name="EngineStateText" Text="ОТКЛЮЧЕНО" Foreground="#E53945" FontSize="13" FontWeight="Bold"/>
+          <TextBlock x:Name="EngineDetailsText" Text="VPN-подключение не активно" Foreground="#F2F2F2" FontSize="21"/>
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="5">
+              <TextBlock Text="Профиль" Foreground="#9298A3" FontSize="12"/>
+              <ComboBox x:Name="ProfileSelector" PlaceholderText="Выберите профиль" HorizontalAlignment="Stretch"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="5">
+              <TextBlock Text="Движок" Foreground="#9298A3" FontSize="12"/>
+              <ComboBox x:Name="EngineSelector" SelectedIndex="0">
+                <ComboBoxItem Content="sing-box — TUN"/>
+                <ComboBoxItem Content="Xray — proxy"/>
+              </ComboBox>
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="5">
+            <TextBlock Text="Путь к исполняемому файлу" Foreground="#9298A3" FontSize="12"/>
+            <TextBox x:Name="EnginePathText" Text="engines\sing-box\sing-box.exe"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬСЯ" Background="#D92332" Foreground="White" Padding="22,10"/>
+            <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬСЯ" Background="#30343D" Foreground="White" Padding="22,10" IsEnabled="False"/>
+            <Button x:Name="RefreshProfilesButton" Content="ОБНОВИТЬ СПИСОК" Padding="16,10"/>
+          </StackPanel>
+          <TextBlock Text="Для системного VPN выберите sing-box — TUN. Xray работает в режиме локального прокси. Запуск TUN может потребовать прав администратора Windows."
+                     Foreground="#A7ABB4" TextWrapping="Wrap" FontSize="12"/>
         </StackPanel>
       </Border>
-      <Border Grid.Row="2" Padding="20" CornerRadius="10"
-              BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
+      <Border Grid.Row="2" Margin="0,0,0,16" Padding="14" CornerRadius="8" BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
+        <TextBlock x:Name="ErrorText" Text="Готово к работе." Foreground="#A7ABB4" TextWrapping="Wrap"/>
+      </Border>
+      <Border Grid.Row="3" Padding="18" CornerRadius="10" BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
         <Grid RowDefinitions="Auto,*">
           <TextBlock Text="ЖУРНАЛ ДВИЖКА" Foreground="#E53945" FontSize="12" FontWeight="Bold"/>
           <ScrollViewer Grid.Row="1" Margin="0,12,0,0">
-            <TextBlock x:Name="LogText" Text="Ожидание событий. Данные профилей и секреты в журнал не выводятся."
-                       Foreground="#B8BEC8" FontFamily="Consolas" FontSize="12"
-                       TextWrapping="Wrap"/>
+            <TextBlock x:Name="LogText" Text="Ожидание событий. Секреты и полные ссылки профилей не выводятся."
+                       Foreground="#B8BEC8" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"/>
           </ScrollViewer>
         </Grid>
       </Border>

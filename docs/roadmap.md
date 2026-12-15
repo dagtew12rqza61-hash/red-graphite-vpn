@@ -3,9 +3,9 @@
 - [x] Record initial architecture and security boundaries
 - [x] Add Avalonia desktop application shell
 - [x] Add engine lifecycle contract
-- [ ] Add profile domain model and validation
-- [ ] Add SQLite schema and migrations
-- [ ] Implement import parsers (URI, JSON, YAML, QR)
+- [x] Add profile domain model and basic URI validation
+- [x] Add initial SQLite schema and migration version
+- [x] Implement initial URI import (VLESS, VMess, Shadowsocks, Trojan, SOCKS, HTTP/HTTPS)\n- [ ] Add JSON/YAML engine-native configuration and QR import
 - [ ] Implement subscription refresh and duplicate detection
 - [ ] Add Xray and sing-box process adapters
 - [ ] Add WireGuard and OpenVPN adapters

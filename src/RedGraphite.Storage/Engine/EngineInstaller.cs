@@ -146,21 +146,21 @@ public sealed class EngineInstaller
             try
             {
                 Directory.Move(stagePath, targetPath);
+                var finalExecutable = Path.Combine(targetPath, executableName);
+                var version = await ReadVersionAsync(finalExecutable, cancellationToken);
+                if (string.IsNullOrWhiteSpace(version))
+                    throw new InvalidDataException("The installed engine did not return a version.");
+
+                if (backupCreated) Directory.Delete(backupPath, recursive: true);
+                return new EngineInstallResult(engine, version, finalExecutable, actualHash, releaseUrl);
             }
             catch
             {
-                if (backupCreated && !Directory.Exists(targetPath))
+                TryDeleteDirectory(targetPath);
+                if (backupCreated && Directory.Exists(backupPath))
                     Directory.Move(backupPath, targetPath);
                 throw;
             }
-
-            if (backupCreated) Directory.Delete(backupPath, recursive: true);
-            var finalExecutable = Path.Combine(targetPath, executableName);
-            var version = await ReadVersionAsync(finalExecutable, cancellationToken);
-            if (string.IsNullOrWhiteSpace(version))
-                throw new InvalidDataException("The installed engine did not return a version.");
-
-            return new EngineInstallResult(engine, version, finalExecutable, actualHash, releaseUrl);
         }
         finally
         {

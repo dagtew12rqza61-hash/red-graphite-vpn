@@ -23,3 +23,17 @@ jobs:
         run: dotnet build RedGraphite.sln --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/RedGraphite.Tests/RedGraphite.Tests.csproj --configuration Release
+      - name: Validate Windows integration script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            "tests/windows/Invoke-VpnTunIntegrationTest.ps1",
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }

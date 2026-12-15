@@ -13,7 +13,7 @@ public sealed class SqliteSubscriptionRepository : ISubscriptionRepository
         _vault=vault;
         var full=Path.GetFullPath(databasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        _connectionString=new SqliteConnectionStringBuilder{DataSource=full,Mode=SqliteOpenMode.ReadWriteCreate}.ToString();
+        _connectionString=new SqliteConnectionStringBuilder{DataSource=full,Mode=SqliteOpenMode.ReadWriteCreate,Pooling=false}.ToString();
     }
     public async Task InitializeAsync(CancellationToken cancellationToken=default)
     {

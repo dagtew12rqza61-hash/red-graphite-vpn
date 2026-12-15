@@ -55,8 +55,7 @@ public sealed class UriProfileImporterTests
     [Fact]
     public void ReturnsFailuresAndContinuesImporting()
     {
-        var result = _importer.ImportText("not-a-link
-vless://id@valid.example:443#Valid");
+        var result = _importer.ImportText("not-a-link\\nvless://id@valid.example:443#Valid");
 
         Assert.Single(result.Profiles);
         Assert.Single(result.Failures);
@@ -65,8 +64,7 @@ vless://id@valid.example:443#Valid");
     [Fact]
     public void IgnoresCommentLines()
     {
-        var result = _importer.ImportText("# subscription header
-vless://id@node.example:443");
+        var result = _importer.ImportText("# subscription header\\nvless://id@node.example:443");
 
         Assert.Single(result.Profiles);
         Assert.Empty(result.Failures);

@@ -19,7 +19,7 @@ public sealed class ProfileCatalog
         var added=0;var duplicates=0;var now=DateTimeOffset.UtcNow;
         foreach(var item in parsed.Profiles)
         {
-            if(!keys.Add(Key(item))){duplicates++;continue;}
+            if(string.IsNullOrWhiteSpace(item.Secret)&&!keys.Add(Key(item))){duplicates++;continue;}
             string? reference=null;
             try
             {

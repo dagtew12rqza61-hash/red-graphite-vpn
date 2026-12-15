@@ -2,28 +2,36 @@
 
 Modern multi-protocol VPN client for Windows, built with C# and Avalonia UI.
 
-> **Project status: early development.** This repository contains the initial architecture and application skeleton. VPN engines, system routing, DPI processing, and protocol import are not yet implemented.
+> **Project status: active early development.** The repository now includes a per-user Windows DPAPI vault, bounded subscription refresh, Xray/sing-box process supervision and live engine status/log display. Full profile-to-engine configuration generation and Windows network routing are still in development; a running engine process is not yet a complete VPN connection.
 
 ## Architecture
 
 - **UI:** C# / Avalonia UI
 - **Application core:** independent .NET modules with explicit interfaces
-- **VPN engines:** separate managed processes; Xray and sing-box for supported proxy protocols, WireGuard and OpenVPN through their respective engines
-- **Storage:** SQLite (profile metadata and application settings)
-- **DPI processing:** independent optional module, isolated from the UI and VPN engine lifecycle
+- **VPN engines:** Xray and sing-box as separate child processes
+- **Storage:** SQLite profile metadata; Windows DPAPI for secret values
+- **Subscriptions:** HTTP(S), bounded download and URI-list/Base64 parsing
+- **DPI processing:** independent optional module, not implemented
 - **CI:** GitHub Actions
 
-## Planned capabilities
+## Current implementation
 
-- VLESS, VMess, Reality, Shadowsocks, Trojan, SOCKS and HTTP
-- WireGuard and OpenVPN
-- Import from URI links, files, QR codes and subscription URLs
-- Multiple profiles, groups, search, duplicate detection and subscription refresh
-- Per-profile routing, diagnostics, logs and traffic statistics
-- Optional DPI/network compatibility profiles
-- Backup, update and recovery workflows
+- Initial URI metadata import: VLESS, VMess, Shadowsocks, Trojan, SOCKS and HTTP/HTTPS
+- Windows DPAPI vault using CurrentUser scope
+- Subscription refresh with a 5 MiB response limit
+- Xray and sing-box process start/stop supervision, stdout/stderr capture
+- UI engine lifecycle status and bounded in-memory log display
 
-Protocol availability depends on the selected engine and its version. The application will validate configurations before launching an engine and will not silently rewrite user data.
+## Not yet implemented
+
+- Full protocol credential extraction and secure secret-vault integration during import
+- Subscription persistence, scheduling and safe profile reconciliation
+- Generating validated Xray/sing-box JSON from imported profiles
+- Downloading/verifying engine binaries
+- Windows TUN, routes, DNS, system proxy, firewall and kill-switch integration
+- End-to-end real VPN connect/disconnect
+
+Protocol availability depends on the selected engine and its version. The application must validate configurations before launching an engine and must not silently rewrite user data.
 
 ## Development
 
@@ -37,9 +45,10 @@ Build:
 ```powershell
 dotnet restore RedGraphite.sln
 dotnet build RedGraphite.sln --configuration Release
+dotnet test RedGraphite.sln --configuration Release
 ```
 
-Run the desktop application:
+Run:
 
 ```powershell
 dotnet run --project src/RedGraphite.App
@@ -52,6 +61,7 @@ The initial development baseline is .NET 8. The minimum supported Windows releas
 ## Security principles
 
 - Never store credentials or private keys in logs.
+- Protect secrets with Windows DPAPI CurrentUser scope.
 - Keep engine processes isolated and validate their input/output.
 - Verify downloaded engine binaries and subscription sources.
 - Do not claim that DPI profiles or any protocol bypass all network restrictions.

@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RedGraphite.App.MainWindow"
+        Title="RED GRAPHITE VPN"
+        Width="1100" Height="720"
+        MinWidth="860" MinHeight="560"
+        Background="#111318">
+  <Grid ColumnDefinitions="220,*">
+    <Border Grid.Column="0" Background="#171A20" Padding="20">
+      <StackPanel Spacing="22">
+        <StackPanel Spacing="3">
+          <TextBlock Text="RED GRAPHITE" FontSize="20" FontWeight="Bold" Foreground="#F2F2F2"/>
+          <TextBlock Text="VPN CLIENT" FontSize="11" Foreground="#E53945" CharacterSpacing="2"/>
+        </StackPanel>
+        <Border Height="1" Background="#30343D"/>
+        <TextBlock Text="Главная" Foreground="#FFFFFF" FontSize="15"/>
+        <TextBlock Text="Конфигурации" Foreground="#A7ABB4"/>
+        <TextBlock Text="Подписки" Foreground="#A7ABB4"/>
+        <TextBlock Text="DPI" Foreground="#A7ABB4"/>
+        <TextBlock Text="Маршрутизация" Foreground="#A7ABB4"/>
+        <TextBlock Text="Статистика" Foreground="#A7ABB4"/>
+        <TextBlock Text="Журнал" Foreground="#A7ABB4"/>
+        <TextBlock Text="Настройки" Foreground="#A7ABB4"/>
+      </StackPanel>
+    </Border>
+    <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="30">
+      <StackPanel Spacing="6">
+        <TextBlock Text="Главная" FontSize="27" FontWeight="SemiBold" Foreground="#F2F2F2"/>
+        <TextBlock Text="Управление VPN-подключением" Foreground="#9298A3"/>
+      </StackPanel>
+      <Border Grid.Row="1" Margin="0,28,0,0" Padding="28" CornerRadius="10"
+              BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
+        <StackPanel Spacing="18" VerticalAlignment="Center">
+          <TextBlock Text="НЕ ПОДКЛЮЧЕНО" Foreground="#E53945" FontSize="13" FontWeight="Bold" CharacterSpacing="2"/>
+          <TextBlock Text="Нет активного подключения" Foreground="#F2F2F2" FontSize="23"/>
+          <TextBlock Text="Добавьте конфигурацию или импортируйте подписку, чтобы начать работу."
+                     Foreground="#A7ABB4" TextWrapping="Wrap" MaxWidth="520"/>
+          <Border Background="#252A33" CornerRadius="6" Padding="14">
+            <TextBlock Text="Движки VPN ещё не подключены. Это стартовая сборка интерфейса."
+                       Foreground="#C3C7CF" TextWrapping="Wrap"/>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

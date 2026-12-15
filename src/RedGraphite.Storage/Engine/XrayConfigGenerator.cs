@@ -26,10 +26,20 @@ public sealed class XrayConfigGenerator:IEngineConfigGenerator
             case VpnProtocol.Shadowsocks:
                 outbound=new JsonObject{["tag"]="proxy",["protocol"]="shadowsocks",["settings"]=new JsonObject{["servers"]=new JsonArray(new JsonObject{["address"]=p.Server,["port"]=p.Port??8388,["method"]=o.Method??"aes-128-gcm",["password"]=EngineProfileOptions.Required(secrets,"password")})}};
                 break;
+            case VpnProtocol.Socks:
+            case VpnProtocol.Http:
+            case VpnProtocol.Https:
+                var users=new JsonArray();
+                if(secrets.TryGetValue("username",out var username))
+                    users.Add(new JsonObject{["user"]=username,["pass"]=secrets.GetValueOrDefault("password")??""});
+                var server=new JsonObject{["address"]=p.Server,["port"]=p.Port??(p.Protocol==VpnProtocol.Socks?1080:8080)};
+                if(users.Count>0)server["users"]=users;
+                outbound=new JsonObject{["tag"]="proxy",["protocol"]=p.Protocol==VpnProtocol.Socks?"socks":"http",["settings"]=new JsonObject{["servers"]=new JsonArray(server)}};
+                break;
             default: throw new NotSupportedException($"Xray config generation does not support {p.Protocol}.");
         }
-        var stream=new JsonObject{["network"]=NormalizeNetwork(o.Network),["security"]=NormalizeSecurity(o.Security)};
-        var security=NormalizeSecurity(o.Security);
+        var security=p.Protocol==VpnProtocol.Trojan&&NormalizeSecurity(o.Security)=="none"?"tls":NormalizeSecurity(o.Security);
+        var stream=new JsonObject{["network"]=NormalizeNetwork(o.Network),["security"]=security};
         if(security=="reality")
             stream["realitySettings"]=new JsonObject{["serverName"]=o.ServerName??p.Server,["fingerprint"]=o.Fingerprint??"chrome",["publicKey"]=o.PublicKey,["shortId"]=o.ShortId,["spiderX"]=o.SpiderX??""};
         else if(security=="tls"||p.Protocol==VpnProtocol.Trojan)

@@ -45,7 +45,6 @@
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬСЯ" Background="#D92332" Foreground="White" Padding="22,10"/>
             <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬСЯ" Background="#30343D" Foreground="White" Padding="22,10" IsEnabled="False"/>
-            <Button x:Name="RefreshProfilesButton" Content="ОБНОВИТЬ СПИСОК" Padding="16,10"/>
           </StackPanel>
           <TextBlock Text="Импорт профилей (по одной ссылке на строку)" Foreground="#9298A3" FontSize="12"/>
           <TextBox x:Name="ProfileImportTextBox" AcceptsReturn="True" Height="66" Watermark="vless://…  vmess://…  trojan://…  ss://…" TextWrapping="Wrap"/>

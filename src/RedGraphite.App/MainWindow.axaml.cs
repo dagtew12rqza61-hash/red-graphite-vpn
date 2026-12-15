@@ -19,7 +19,7 @@ public partial class MainWindow : Window
         AppendLog("Runtime manager initialized. No engine has been started.");
     }
 
-    private void OnStatusChanged(object? sender, EngineStatus status)
+    private void OnStatusChanged(object? sender, EngineRuntimeStatus status)
     {
         Dispatcher.UIThread.Post(() =>
         {

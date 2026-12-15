@@ -65,6 +65,6 @@ public sealed class SubscriptionManager
             throw new InvalidDataException("Subscription contains no supported profiles.");
 
         var updated = subscription with { LastUpdated = DateTimeOffset.UtcNow, LastError = null };
-        return new SubscriptionRefreshResult(updated, parsed.Profiles.Count, parsed.Failures.Count, parsed.Profiles);
+        return new SubscriptionRefreshResult(updated, parsed.Profiles.Count, parsed.Failures.Count, parsed.Profiles, parsed.Failures);
     }
 }

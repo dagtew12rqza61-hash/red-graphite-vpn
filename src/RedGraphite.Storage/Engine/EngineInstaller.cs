@@ -39,9 +39,24 @@ public sealed class EngineInstaller
             "RedGraphite", "engines"));
     }
 
-    public string GetExecutablePath(VpnEngineKind engine) =>
-        Path.Combine(_root, engine == VpnEngineKind.Xray ? "xray" : "sing-box",
-            engine == VpnEngineKind.Xray ? "xray.exe" : "sing-box.exe");
+    public string GetExecutablePath(VpnEngineKind engine)
+    {
+        var directory = Path.Combine(_root, engine == VpnEngineKind.Xray ? "xray" : "sing-box");
+        var fallback = Path.Combine(directory, engine == VpnEngineKind.Xray ? "xray.exe" : "sing-box.exe");
+        var manifestPath = Path.Combine(directory, "red-graphite-engine.json");
+        if (!File.Exists(manifestPath)) return fallback;
+        try
+        {
+            using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+            if (!manifest.RootElement.TryGetProperty("relativeExecutablePath", out var relativeElement)) return fallback;
+            var relative = relativeElement.GetString();
+            if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative)) return fallback;
+            var candidate = Path.GetFullPath(Path.Combine(directory, relative));
+            var root = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;
+            return candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? candidate : fallback;
+        }
+        catch { return fallback; }
+    }
 
     public async Task<EngineInstallResult> InstallLatestAsync(
         VpnEngineKind engine, CancellationToken cancellationToken = default)
@@ -122,15 +137,13 @@ public sealed class EngineInstaller
             var executableName = engine == VpnEngineKind.Xray ? "xray.exe" : "sing-box.exe";
             var executable = Directory.EnumerateFiles(stagePath, executableName, SearchOption.AllDirectories)
                 .FirstOrDefault() ?? throw new InvalidDataException($"Archive does not contain {executableName}.");
-            var stagedExecutable = Path.Combine(stagePath, executableName);
-            if (!string.Equals(Path.GetFullPath(executable), Path.GetFullPath(stagedExecutable), StringComparison.OrdinalIgnoreCase))
-                File.Copy(executable, stagedExecutable, overwrite: true);
-
+            var relativeExecutablePath = Path.GetRelativePath(stagePath, executable);
             var manifest = JsonSerializer.Serialize(new
             {
                 engine = engine.ToString(),
                 version = tag,
                 asset = assetName,
+                relativeExecutablePath,
                 sha256 = actualHash,
                 releaseUrl,
                 installedAtUtc = DateTimeOffset.UtcNow
@@ -146,7 +159,7 @@ public sealed class EngineInstaller
             try
             {
                 Directory.Move(stagePath, targetPath);
-                var finalExecutable = Path.Combine(targetPath, executableName);
+                var finalExecutable = Path.Combine(targetPath, relativeExecutablePath);
                 var version = await ReadVersionAsync(finalExecutable, cancellationToken);
                 if (string.IsNullOrWhiteSpace(version))
                     throw new InvalidDataException("The installed engine did not return a version.");

@@ -137,9 +137,10 @@ public partial class MainWindow:Window
         try
         {
             var result=await _subscriptionManager.RefreshAsync(sub,ct);
-            var imported=await _catalog.ImportBatchAsync(new ImportBatchResult(result.Profiles,Array.Empty<ImportFailure>()),sub.Name,ct);
-            await _subscriptionRepository.SaveAsync(result.Subscription with{LastError=null},ct);
-            AppendLog($"Subscription refreshed: {sub.Name}; new={imported.Added}; duplicates={imported.SkippedAsDuplicates}; rejected={result.FailedCount}.");
+            var group=$"subscription:{sub.Id:N}";
+            var reconciled=await _catalog.ReconcileSubscriptionAsync(new ImportBatchResult(result.Profiles,result.Failures),group,true,ct);
+            await _subscriptionRepository.SaveAsync(result.Subscription with{LastError=result.FailedCount>0?$"{result.FailedCount} invalid entries":null},ct);
+            AppendLog($"Subscription refreshed: {sub.Name}; added={reconciled.Added}; updated={reconciled.Updated}; removed={reconciled.Removed}; unchanged={reconciled.Unchanged}; rejected={result.FailedCount}.");
         }
         catch(Exception ex) when(ex is not OperationCanceledException)
         {

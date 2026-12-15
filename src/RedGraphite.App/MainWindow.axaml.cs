@@ -14,6 +14,7 @@ namespace RedGraphite.App;
 public partial class MainWindow:Window
 {
     private readonly EngineProcessManager _engineManager=new(new EngineConfigValidator());
+    private readonly EngineInstaller _installer=new();
     private SqliteProfileRepository? _profileRepository;
     private DpapiSecretVault? _vault;
     private EngineConnectionCoordinator? _connection;
@@ -34,6 +35,7 @@ public partial class MainWindow:Window
         this.FindControl<Button>("ImportProfilesButton")!.Click+=async (_,_)=>await ImportProfilesAsync();
         this.FindControl<Button>("AddSubscriptionButton")!.Click+=async (_,_)=>await AddSubscriptionAsync();
         this.FindControl<Button>("RefreshSubscriptionsButton")!.Click+=async (_,_)=>await RefreshSubscriptionsAsync();
+        this.FindControl<Button>("InstallEnginesButton")!.Click+=async (_,_)=>await InstallEnginesAsync();
         this.FindControl<ComboBox>("EngineSelector")!.SelectionChanged+=(_,_)=>UpdateEnginePath();
         Opened+=async (_,_)=>await InitializeAsync();
         Closed+=async (_,_)=>await ShutdownAsync();
@@ -65,6 +67,7 @@ public partial class MainWindow:Window
             _initialized=true;
             await LoadProfilesAsync();
             await LoadSubscriptionsAsync();
+            await RefreshEngineInstallStatusAsync();
             AppendLog("DPAPI vault, profile database and subscription scheduler initialized.");
         }
         catch(Exception ex){SetError($"Инициализация не выполнена: {ex.Message}");AppendLog($"Initialization error: {ex.GetType().Name}");}
@@ -161,6 +164,8 @@ public partial class MainWindow:Window
             if(!_initialized||_connection is null)throw new InvalidOperationException("Хранилище ещё не инициализировано.");
             var profile=this.FindControl<ComboBox>("ProfileSelector")!.SelectedItem as VpnProfile??throw new InvalidOperationException("Сначала выберите профиль.");
             var engine=this.FindControl<ComboBox>("EngineSelector")!.SelectedIndex==1?VpnEngineKind.Xray:VpnEngineKind.SingBox;
+            if(engine==VpnEngineKind.SingBox&&!EngineInstaller.IsAdministrator())
+                throw new UnauthorizedAccessException("Для режима sing-box TUN запустите RED GRAPHITE VPN от имени администратора Windows. Установка движков при этом выполняется без повышения прав.");
             var executable=this.FindControl<TextBox>("EnginePathText")!.Text?.Trim();
             if(string.IsNullOrWhiteSpace(executable))throw new InvalidOperationException("Укажите путь к исполняемому файлу движка.");
             await _connection.ConnectAsync(profile.Id,engine,Path.GetFullPath(executable),engine==VpnEngineKind.SingBox);
@@ -175,11 +180,48 @@ public partial class MainWindow:Window
         catch(Exception ex){SetError($"Ошибка отключения: {ex.Message}");AppendLog($"DISCONNECT ERROR: {ex.Message}");}
     }
 
+    private async Task InstallEnginesAsync()
+    {
+        var button=this.FindControl<Button>("InstallEnginesButton")!;
+        var status=this.FindControl<TextBlock>("EngineInstallStatusText")!;
+        if(_engineManager.Status.State is EngineProcessState.Running or EngineProcessState.Starting or EngineProcessState.Stopping)
+        { SetError("Перед обновлением движков отключите VPN."); return; }
+        button.IsEnabled=false;
+        try
+        {
+            status.Text="Загрузка Xray...";
+            var xray=await _installer.InstallLatestAsync(VpnEngineKind.Xray);
+            AppendLog($"Xray installed: {xray.Version}; SHA-256 verified.");
+            status.Text="Загрузка sing-box...";
+            var singBox=await _installer.InstallLatestAsync(VpnEngineKind.SingBox);
+            AppendLog($"sing-box installed: {singBox.Version}; SHA-256 verified.");
+            UpdateEnginePath();
+            status.Text=$"Xray {xray.Version} · sing-box {singBox.Version}";
+            SetError("Оба движка установлены. SHA-256 и запуск version проверены.");
+        }
+        catch(Exception ex)
+        { status.Text="Ошибка установки"; SetError($"Установка движков не завершена: {ex.Message}"); AppendLog($"ENGINE INSTALL ERROR: {ex.GetType().Name}"); }
+        finally { button.IsEnabled=true; }
+    }
+
+    private async Task RefreshEngineInstallStatusAsync()
+    {
+        var xray=await _installer.GetStatusAsync(VpnEngineKind.Xray);
+        var singBox=await _installer.GetStatusAsync(VpnEngineKind.SingBox);
+        var status=this.FindControl<TextBlock>("EngineInstallStatusText");
+        if(status is not null)
+        {
+            var privilege=EngineInstaller.IsAdministrator()?"администратор":"обычный пользователь";
+            status.Text=$"Xray: {(xray.Installed?xray.Version:"нет")} · sing-box: {(singBox.Installed?singBox.Version:"нет")} · Windows: {privilege}";
+        }
+        UpdateEnginePath();
+    }
+
     private void UpdateEnginePath()
     {
-        var engine=this.FindControl<ComboBox>("EngineSelector")?.SelectedIndex==1?"xray":"sing-box";
-        var path=Path.Combine(AppContext.BaseDirectory,"engines",engine,engine=="xray"?"xray.exe":"sing-box.exe");
-        var control=this.FindControl<TextBox>("EnginePathText");if(control is not null)control.Text=path;
+        var engine=this.FindControl<ComboBox>("EngineSelector")?.SelectedIndex==1?VpnEngineKind.Xray:VpnEngineKind.SingBox;
+        var control=this.FindControl<TextBox>("EnginePathText");
+        if(control is not null)control.Text=_installer.GetExecutablePath(engine);
     }
 
     private void OnStatusChanged(object? sender,EngineRuntimeStatus status)

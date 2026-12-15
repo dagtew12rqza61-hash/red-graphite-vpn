@@ -49,7 +49,7 @@ function Wait-ForCondition([scriptblock]$Condition, [int]$TimeoutSeconds, [strin
 if (-not $ConfirmNetworkChanges) {
     throw "This test starts a TUN engine and temporarily changes Windows routes. Re-run with -ConfirmNetworkChanges after reviewing the test config."
 }
-if (-not [OperatingSystem]::IsWindows()) { throw "Windows 10/11 is required." }
+if ($env:OS -ne "Windows_NT") { throw "Windows 10/11 is required." }
 Assert-Administrator
 $SingBoxPath = [IO.Path]::GetFullPath($SingBoxPath)
 $ConfigPath = [IO.Path]::GetFullPath($ConfigPath)
@@ -103,8 +103,8 @@ finally {
     }
     try {
         Wait-ForCondition {
-            $routesRestored = [Linq.Enumerable]::SequenceEqual([string[]](Get-RouteSnapshot), [string[]]$baselineRoutes)
-            $dnsRestored = [Linq.Enumerable]::SequenceEqual([string[]](Get-DnsSnapshot), [string[]]$baselineDns)
+            $routesRestored = @((Compare-Object -ReferenceObject $baselineRoutes -DifferenceObject (Get-RouteSnapshot))).Count -eq 0
+            $dnsRestored = @((Compare-Object -ReferenceObject $baselineDns -DifferenceObject (Get-DnsSnapshot))).Count -eq 0
             $routesRestored -and $dnsRestored
         } $RestoreTimeoutSeconds "Windows route table or DNS adapter settings did not return to the captured baseline."
     }

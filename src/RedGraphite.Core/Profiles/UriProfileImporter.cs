@@ -62,7 +62,7 @@ public sealed class UriProfileImporter : IProfileImporter
         if (protocol == VpnProtocol.Vless && string.Equals(opts.Security, "reality", StringComparison.OrdinalIgnoreCase) &&
             (string.IsNullOrWhiteSpace(opts.PublicKey) || string.IsNullOrWhiteSpace(opts.ShortId)))
             throw new ProfileImportException("Для VLESS Reality обязательны параметры pbk и sid.");
-        var name = Decode(uri.Fragment);
+        var name = Decode(uri.Fragment.TrimStart('#'));
         if (string.IsNullOrWhiteSpace(name)) name = $"{protocol} — {uri.Host}";
         return new ImportedProfile(name, protocol, uri.Host, uri.IsDefaultPort ? null : uri.Port, "URI", null, secret, opts);
     }

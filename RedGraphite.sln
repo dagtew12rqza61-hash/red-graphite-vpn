@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RedGraphite.Core", "src\Red
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RedGraphite.Storage", "src\RedGraphite.Storage\RedGraphite.Storage.csproj", "{5F1C4F60-1A8B-4A9A-9D90-000000000003}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RedGraphite.Tests", "tests\RedGraphite.Tests\RedGraphite.Tests.csproj", "{5F1C4F60-1A8B-4A9A-9D90-000000000004}"
+EndProject
 Global
   GlobalSection(SolutionConfigurationPlatforms) = preSolution
     Debug|Any CPU = Debug|Any CPU

@@ -1,3 +1,5 @@
+using RedGraphite.Core.Profiles;
+
 namespace RedGraphite.Core.Subscriptions;
 
 public sealed record VpnSubscription(
@@ -11,4 +13,4 @@ public sealed record SubscriptionRefreshResult(
     VpnSubscription Subscription,
     int ImportedCount,
     int FailedCount,
-    IReadOnlyList<Profiles.ImportedProfile> Profiles);
+    IReadOnlyList<ImportedProfile> Profiles);

@@ -7,14 +7,14 @@ public sealed class EngineProcessManager : IEngineProcessManager
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Process? _process;
-    private EngineStatus _status = new(EngineProcessState.Stopped, null, null);
+    private EngineRuntimeStatus _status = new(EngineProcessState.Stopped, null, null);
     private bool _disposed;
 
-    public EngineStatus Status => _status;
+    public EngineRuntimeStatus Status => _status;
     public event EventHandler<string>? LogReceived;
-    public event EventHandler<EngineStatus>? StatusChanged;
+    public event EventHandler<EngineRuntimeStatus>? StatusChanged;
 
-    public async Task StartAsync(EngineLaunchRequest request, CancellationToken cancellationToken = default)
+    public async Task StartAsync(EngineProcessLaunchRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         await _gate.WaitAsync(cancellationToken);
@@ -25,7 +25,7 @@ public sealed class EngineProcessManager : IEngineProcessManager
                 throw new InvalidOperationException("A VPN engine process is already running.");
 
             ValidateRequest(request);
-            SetStatus(new EngineStatus(EngineProcessState.Starting, request.Engine, null));
+            SetStatus(new EngineRuntimeStatus(EngineProcessState.Starting, request.Engine, null));
 
             var startInfo = new ProcessStartInfo
             {
@@ -56,7 +56,7 @@ public sealed class EngineProcessManager : IEngineProcessManager
             process.Exited += (_, _) =>
             {
                 var exitCode = SafeExitCode(process);
-                SetStatus(new EngineStatus(
+                SetStatus(new EngineRuntimeStatus(
                     exitCode == 0 ? EngineProcessState.Stopped : EngineProcessState.Faulted,
                     request.Engine, null,
                     exitCode == 0 ? null : $"Engine exited with code {exitCode}."));
@@ -68,11 +68,11 @@ public sealed class EngineProcessManager : IEngineProcessManager
             _process = process;
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            SetStatus(new EngineStatus(EngineProcessState.Running, request.Engine, process.Id));
+            SetStatus(new EngineRuntimeStatus(EngineProcessState.Running, request.Engine, process.Id));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            SetStatus(new EngineStatus(EngineProcessState.Faulted, request.Engine, null, ex.Message));
+            SetStatus(new EngineRuntimeStatus(EngineProcessState.Faulted, request.Engine, null, ex.Message));
             throw;
         }
         finally
@@ -90,16 +90,16 @@ public sealed class EngineProcessManager : IEngineProcessManager
             {
                 _process?.Dispose();
                 _process = null;
-                SetStatus(new EngineStatus(EngineProcessState.Stopped, null, null));
+                SetStatus(new EngineRuntimeStatus(EngineProcessState.Stopped, null, null));
                 return;
             }
 
-            SetStatus(new EngineStatus(EngineProcessState.Stopping, _status.Engine, _process.Id));
+            SetStatus(new EngineRuntimeStatus(EngineProcessState.Stopping, _status.Engine, _process.Id));
             _process.Kill(entireProcessTree: true);
             await _process.WaitForExitAsync(cancellationToken);
             _process.Dispose();
             _process = null;
-            SetStatus(new EngineStatus(EngineProcessState.Stopped, null, null));
+            SetStatus(new EngineRuntimeStatus(EngineProcessState.Stopped, null, null));
         }
         finally
         {
@@ -115,7 +115,7 @@ public sealed class EngineProcessManager : IEngineProcessManager
         _gate.Dispose();
     }
 
-    private static void ValidateRequest(EngineLaunchRequest request)
+    private static void ValidateRequest(EngineProcessLaunchRequest request)
     {
         if (!File.Exists(request.ExecutablePath))
             throw new FileNotFoundException("VPN engine executable was not found.", request.ExecutablePath);
@@ -131,7 +131,7 @@ public sealed class EngineProcessManager : IEngineProcessManager
             throw new ArgumentException("The selected executable does not look like sing-box.");
     }
 
-    private void SetStatus(EngineStatus status)
+    private void SetStatus(EngineRuntimeStatus status)
     {
         _status = status;
         StatusChanged?.Invoke(this, status);

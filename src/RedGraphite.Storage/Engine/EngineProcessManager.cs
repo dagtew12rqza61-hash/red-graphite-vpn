@@ -146,8 +146,8 @@ public sealed class EngineProcessManager : IEngineProcessManager
 
     private static string Redact(string line)
     {
-        var result=Regex.Replace(line,@"(?i)\\b(vless|vmess|trojan|ss)://\\S+","$1://[REDACTED]");
-        return Regex.Replace(result,@"(?i)(""?(?:password|uuid|id|private_key|token)""?\\s*[:=]\\s*"")[^""]*("")","$1[REDACTED]$2");
+        var result=Regex.Replace(line,@"(?i)\b(vless|vmess|trojan|ss)://\S+","$1://[REDACTED]");
+        return Regex.Replace(result,@"(?i)(""?(?:password|uuid|id|private_key|token)""?\s*[:=]\s*"")[^""]*("")","$1[REDACTED]$2");
     }
 
     private static int? SafeExitCode(Process process)

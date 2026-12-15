@@ -17,4 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/RedGraphite.Core/RedGraphite.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RedGraphite.Storage/RedGraphite.Storage.csproj" />
+  </ItemGroup>
 </Project>

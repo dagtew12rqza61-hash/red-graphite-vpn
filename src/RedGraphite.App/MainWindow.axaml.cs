@@ -112,7 +112,7 @@ public partial class MainWindow:Window
             await RefreshOneSubscriptionAsync(subscription,CancellationToken.None);
             await LoadProfilesAsync();
         }
-        catch(Exception ex){SetError(ex.Message);AppendLog($"SUBSCRIPTION ERROR: {ex.GetType().Name}");}
+        catch(Exception ex){SetError($"Ошибка подписки: {ex.GetType().Name}");AppendLog($"SUBSCRIPTION ERROR: {ex.GetType().Name}");}
     }
 
     private async Task LoadSubscriptionsAsync()

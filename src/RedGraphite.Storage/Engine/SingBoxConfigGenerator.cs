@@ -47,12 +47,15 @@ public sealed class SingBoxConfigGenerator:IEngineConfigGenerator
         if(network=="ws")outbound["transport"]=new JsonObject{["type"]="ws",["path"]=o.Path??"/",["headers"]=new JsonObject{["Host"]=o.Host??p.Server}};
         else if(network=="grpc")outbound["transport"]=new JsonObject{["type"]="grpc",["service_name"]=o.ServiceName??""};
         var inbounds=new JsonArray();
-        if(enableTun)inbounds.Add(new JsonObject{["type"]="tun",["tag"]="tun-in",["interface_name"]="RedGraphite",["address"]=new JsonArray("172.19.0.1/30"),["auto_route"]=true,["strict_route"]=true,["stack"]="system"});
+        if(enableTun)inbounds.Add(new JsonObject{["type"]="tun",["tag"]="tun-in",["interface_name"]="RedGraphite",["address"]=new JsonArray("172.19.0.1/30"),["auto_route"]=true,["strict_route"]=true,["dns_mode"]="hijack",["stack"]="system"});
         else inbounds.Add(new JsonObject{["type"]="mixed",["tag"]="mixed-in",["listen"]="127.0.0.1",["listen_port"]=2080});
         var root=new JsonObject{
           ["log"]=new JsonObject{["level"]="info","timestamp"]=true},
-          ["dns"]=new JsonObject{["servers"]=new JsonArray(new JsonObject{["tag"]="remote-dns","address"]="https://1.1.1.1/dns-query","detour"]="proxy",["address_resolver"]="direct"},new JsonObject{["tag"]="direct","address"]="local"},
-            ["final"]="remote-dns","strategy"]="prefer_ipv4"},
+          ["dns"]=new JsonObject{
+            ["servers"]=new JsonArray(
+              new JsonObject{["type"]="https",["tag"]="remote-dns",["server"]="1.1.1.1",["server_port"]=443,["path"]="/dns-query",["tls"]=new JsonObject{["enabled"]=true,["server_name"]="cloudflare-dns.com"},["detour"]="proxy"},
+              new JsonObject{["type"]="local",["tag"]="direct"}),
+            ["final"]="remote-dns",["strategy"]="prefer_ipv4"},
           ["inbounds"]=inbounds,
           ["outbounds"]=new JsonArray(outbound,new JsonObject{["type"]="direct","tag"]="direct"},new JsonObject{["type"]="block","tag"]="block"}),
           ["route"]=new JsonObject{["auto_detect_interface"]=true,["final"]="proxy",["rules"]=new JsonArray(new JsonObject{["ip_is_private"]=true,["outbound"]="direct"})}

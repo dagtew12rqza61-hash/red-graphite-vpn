@@ -10,7 +10,7 @@
       <StackPanel Spacing="22">
         <StackPanel Spacing="3">
           <TextBlock Text="RED GRAPHITE" FontSize="20" FontWeight="Bold" Foreground="#F2F2F2"/>
-          <TextBlock Text="VPN CLIENT" FontSize="11" Foreground="#E53945" CharacterSpacing="2"/>
+          <TextBlock Text="VPN CLIENT" FontSize="11" Foreground="#E53945"/>
         </StackPanel>
         <Border Height="1" Background="#30343D"/>
         <TextBlock Text="Главная" Foreground="#FFFFFF" FontSize="15"/>
@@ -23,23 +23,30 @@
         <TextBlock Text="Настройки" Foreground="#A7ABB4"/>
       </StackPanel>
     </Border>
-    <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="30">
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Margin="30">
       <StackPanel Spacing="6">
         <TextBlock Text="Главная" FontSize="27" FontWeight="SemiBold" Foreground="#F2F2F2"/>
         <TextBlock Text="Управление VPN-подключением" Foreground="#9298A3"/>
       </StackPanel>
-      <Border Grid.Row="1" Margin="0,28,0,0" Padding="28" CornerRadius="10"
+      <Border Grid.Row="1" Margin="0,24,0,18" Padding="24" CornerRadius="10"
               BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
-        <StackPanel Spacing="18" VerticalAlignment="Center">
-          <TextBlock Text="НЕ ПОДКЛЮЧЕНО" Foreground="#E53945" FontSize="13" FontWeight="Bold" CharacterSpacing="2"/>
-          <TextBlock Text="Нет активного подключения" Foreground="#F2F2F2" FontSize="23"/>
-          <TextBlock Text="Добавьте конфигурацию или импортируйте подписку, чтобы начать работу."
-                     Foreground="#A7ABB4" TextWrapping="Wrap" MaxWidth="520"/>
-          <Border Background="#252A33" CornerRadius="6" Padding="14">
-            <TextBlock Text="Движки VPN ещё не подключены. Это стартовая сборка интерфейса."
-                       Foreground="#C3C7CF" TextWrapping="Wrap"/>
-          </Border>
+        <StackPanel Spacing="12">
+          <TextBlock x:Name="EngineStateText" Text="ДВИЖОК ОСТАНОВЛЕН" Foreground="#E53945" FontSize="13" FontWeight="Bold"/>
+          <TextBlock x:Name="EngineDetailsText" Text="VPN-подключение не активно" Foreground="#F2F2F2" FontSize="22"/>
+          <TextBlock Text="Подключение профиля будет доступно после реализации генератора конфигураций и системной маршрутизации."
+                     Foreground="#A7ABB4" TextWrapping="Wrap" MaxWidth="680"/>
         </StackPanel>
+      </Border>
+      <Border Grid.Row="2" Padding="20" CornerRadius="10"
+              BorderBrush="#30343D" BorderThickness="1" Background="#191D24">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Text="ЖУРНАЛ ДВИЖКА" Foreground="#E53945" FontSize="12" FontWeight="Bold"/>
+          <ScrollViewer Grid.Row="1" Margin="0,12,0,0">
+            <TextBlock x:Name="LogText" Text="Ожидание событий. Данные профилей и секреты в журнал не выводятся."
+                       Foreground="#B8BEC8" FontFamily="Consolas" FontSize="12"
+                       TextWrapping="Wrap"/>
+          </ScrollViewer>
+        </Grid>
       </Border>
     </Grid>
   </Grid>

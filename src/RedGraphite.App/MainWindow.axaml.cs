@@ -164,6 +164,8 @@ public partial class MainWindow:Window
             if(!_initialized||_connection is null)throw new InvalidOperationException("Хранилище ещё не инициализировано.");
             var profile=this.FindControl<ComboBox>("ProfileSelector")!.SelectedItem as VpnProfile??throw new InvalidOperationException("Сначала выберите профиль.");
             var engine=this.FindControl<ComboBox>("EngineSelector")!.SelectedIndex==1?VpnEngineKind.Xray:VpnEngineKind.SingBox;
+            if(engine==VpnEngineKind.SingBox&&!EngineInstaller.IsAdministrator())
+                throw new UnauthorizedAccessException("Для режима sing-box TUN запустите RED GRAPHITE VPN от имени администратора Windows. Установка движков при этом выполняется без повышения прав.");
             var executable=this.FindControl<TextBox>("EnginePathText")!.Text?.Trim();
             if(string.IsNullOrWhiteSpace(executable))throw new InvalidOperationException("Укажите путь к исполняемому файлу движка.");
             await _connection.ConnectAsync(profile.Id,engine,Path.GetFullPath(executable),engine==VpnEngineKind.SingBox);
@@ -207,7 +209,11 @@ public partial class MainWindow:Window
         var xray=await _installer.GetStatusAsync(VpnEngineKind.Xray);
         var singBox=await _installer.GetStatusAsync(VpnEngineKind.SingBox);
         var status=this.FindControl<TextBlock>("EngineInstallStatusText");
-        if(status is not null) status.Text=$"Xray: {(xray.Installed?xray.Version:"нет")} · sing-box: {(singBox.Installed?singBox.Version:"нет")}";
+        if(status is not null)
+        {
+            var privilege=EngineInstaller.IsAdministrator()?"администратор":"обычный пользователь";
+            status.Text=$"Xray: {(xray.Installed?xray.Version:"нет")} · sing-box: {(singBox.Installed?singBox.Version:"нет")} · Windows: {privilege}";
+        }
         UpdateEnginePath();
     }
 

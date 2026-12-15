@@ -38,6 +38,10 @@ Use **УСТАНОВИТЬ / ОБНОВИТЬ ДВИЖКИ** in the application.
 
 The installer uses stable release metadata from the official XTLS/Xray-core and SagerNet/sing-box GitHub repositories. It verifies the asset SHA-256 digest before extraction, bounds download/expanded sizes, rejects path traversal and symbolic links, and checks the executable version after staging. SHA-256 metadata verification is an integrity check, not an independent publisher signature verification.
 
+## Windows integration testing
+
+A manual Windows-only sing-box TUN smoke test is available at `tests/windows/Invoke-VpnTunIntegrationTest.ps1`. It checks TUN route selection, a DNS query, and restoration of the route table and DNS adapter settings after engine shutdown. It requires an elevated PowerShell session, an explicit `-ConfirmNetworkChanges` acknowledgement, and a valid test TUN config containing credentials. Start on a disposable Windows VM. This is not a packet-capture DNS leak audit and does not yet test the Avalonia UI or crash recovery. See [docs/windows-integration-tests.md](docs/windows-integration-tests.md).
+
 ## Important limitations
 
 - sing-box TUN behavior, DNS handling and Windows route cleanup still require real Windows integration tests.

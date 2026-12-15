@@ -47,6 +47,22 @@
             <Button x:Name="DisconnectButton" Content="ОТКЛЮЧИТЬСЯ" Background="#30343D" Foreground="White" Padding="22,10" IsEnabled="False"/>
             <Button x:Name="RefreshProfilesButton" Content="ОБНОВИТЬ СПИСОК" Padding="16,10"/>
           </StackPanel>
+          <TextBlock Text="Импорт профилей (по одной ссылке на строку)" Foreground="#9298A3" FontSize="12"/>
+          <TextBox x:Name="ProfileImportTextBox" AcceptsReturn="True" Height="66" Watermark="vless://…  vmess://…  trojan://…  ss://…" TextWrapping="Wrap"/>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="ImportProfilesButton" Content="ИМПОРТИРОВАТЬ ПРОФИЛИ" Padding="16,9"/>
+            <Button x:Name="RefreshProfilesButton" Content="ОБНОВИТЬ СПИСОК" Padding="16,9"/>
+          </StackPanel>
+          <TextBlock Text="ПОДПИСКИ" Foreground="#E53945" FontSize="12" FontWeight="Bold"/>
+          <Grid ColumnDefinitions="*,2*" ColumnSpacing="8">
+            <TextBox x:Name="SubscriptionNameText" Watermark="Название подписки"/>
+            <TextBox Grid.Column="1" x:Name="SubscriptionUrlText" Watermark="https://example.com/subscription"/>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="AddSubscriptionButton" Content="ДОБАВИТЬ ПОДПИСКУ" Padding="16,9"/>
+            <Button x:Name="RefreshSubscriptionsButton" Content="ОБНОВИТЬ ПОДПИСКИ" Padding="16,9"/>
+          </StackPanel>
+          <TextBlock x:Name="SubscriptionSummaryText" Text="Подписки не добавлены." Foreground="#A7ABB4" FontSize="12" TextWrapping="Wrap"/>
           <TextBlock Text="Для системного VPN выберите sing-box — TUN. Xray работает в режиме локального прокси. Запуск TUN может потребовать прав администратора Windows."
                      Foreground="#A7ABB4" TextWrapping="Wrap" FontSize="12"/>
         </StackPanel>

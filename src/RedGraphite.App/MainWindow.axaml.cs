@@ -127,7 +127,11 @@ public partial class MainWindow:Window
     {
         if(_subscriptionRepository is null) return;
         var subs=await _subscriptionRepository.GetAllAsync();
-        foreach(var sub in subs)await RefreshOneSubscriptionAsync(sub,CancellationToken.None);
+        foreach(var sub in subs)
+        {
+            try{await RefreshOneSubscriptionAsync(sub,CancellationToken.None);}
+            catch(Exception ex){AppendLog($"Manual subscription refresh failed: {sub.Name}; {ex.GetType().Name}.");}
+        }
         await LoadSubscriptionsAsync();await LoadProfilesAsync();
     }
 
@@ -146,6 +150,7 @@ public partial class MainWindow:Window
         {
             await _subscriptionRepository.SaveAsync(sub with{LastError=ex.GetType().Name},ct);
             AppendLog($"Subscription refresh failed: {sub.Name}; {ex.GetType().Name}.");
+            throw;
         }
     }
 

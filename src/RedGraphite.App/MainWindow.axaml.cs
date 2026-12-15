@@ -19,6 +19,8 @@ public partial class MainWindow:Window
     private EngineConnectionCoordinator? _connection;
     private SqliteSubscriptionRepository? _subscriptionRepository;
     private SubscriptionAutoRefreshService? _subscriptionScheduler;
+    private SubscriptionManager? _subscriptionManager;
+    private ProfileCatalog? _catalog;
     private bool _initialized;
 
     public MainWindow()
@@ -29,6 +31,9 @@ public partial class MainWindow:Window
         FindControl<Button>("ConnectButton")!.Click+=async (_,_)=>await ConnectAsync();
         FindControl<Button>("DisconnectButton")!.Click+=async (_,_)=>await DisconnectAsync();
         FindControl<Button>("RefreshProfilesButton")!.Click+=async (_,_)=>await LoadProfilesAsync();
+        FindControl<Button>("ImportProfilesButton")!.Click+=async (_,_)=>await ImportProfilesAsync();
+        FindControl<Button>("AddSubscriptionButton")!.Click+=async (_,_)=>await AddSubscriptionAsync();
+        FindControl<Button>("RefreshSubscriptionsButton")!.Click+=async (_,_)=>await RefreshSubscriptionsAsync();
         FindControl<ComboBox>("EngineSelector")!.SelectionChanged+=(_,_)=>UpdateEnginePath();
         Opened+=async (_,_)=>await InitializeAsync();
         Closed+=async (_,_)=>await ShutdownAsync();
@@ -43,41 +48,26 @@ public partial class MainWindow:Window
             var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RedGraphite");
             Directory.CreateDirectory(root);
             _vault=new DpapiSecretVault();
-            _profileRepository=new SqliteProfileRepository(Path.Combine(root,"redgraphite.db"));
+            var database=Path.Combine(root,"redgraphite.db");
+            _profileRepository=new SqliteProfileRepository(database);
             await _profileRepository.InitializeAsync();
-            _subscriptionRepository=new SqliteSubscriptionRepository(Path.Combine(root,"redgraphite.db"),_vault);
+            _subscriptionRepository=new SqliteSubscriptionRepository(database,_vault);
             await _subscriptionRepository.InitializeAsync();
             _connection=new EngineConnectionCoordinator(_profileRepository,_vault,_engineManager);
             var importer=new UriProfileImporter();
-            var catalog=new ProfileCatalog(_profileRepository,importer,_vault);
-            var subscriptionManager=new SubscriptionManager(new HttpClient(),importer);
+            _catalog=new ProfileCatalog(_profileRepository,importer,_vault);
+            _subscriptionManager=new SubscriptionManager(new HttpClient(),importer);
             _subscriptionScheduler=new SubscriptionAutoRefreshService(
                 ct=>_subscriptionRepository.GetAllAsync(ct),
-                async (sub,ct)=>
-                {
-                    try
-                    {
-                        var result=await subscriptionManager.RefreshAsync(sub,ct);
-                        await catalog.ImportBatchAsync(new ImportBatchResult(result.Profiles,Array.Empty<ImportFailure>()),sub.Name,ct);
-                        await _subscriptionRepository.SaveAsync(result.Subscription,ct);
-                    }
-                    catch(Exception ex) when(ex is not OperationCanceledException)
-                    {
-                        await _subscriptionRepository.SaveAsync(sub with{LastError=ex.Message},ct);
-                        throw;
-                    }
-                });
+                RefreshOneSubscriptionAsync);
             _subscriptionScheduler.LogReceived+=(_,line)=>Dispatcher.UIThread.Post(()=>AppendLog(line));
             _subscriptionScheduler.Start();
             _initialized=true;
             await LoadProfilesAsync();
-            AppendLog("Secure profile storage and subscription scheduler initialized.");
+            await LoadSubscriptionsAsync();
+            AppendLog("DPAPI vault, profile database and subscription scheduler initialized.");
         }
-        catch(Exception ex)
-        {
-            SetError($"Инициализация не выполнена: {ex.Message}");
-            AppendLog($"Initialization error: {ex.Message}");
-        }
+        catch(Exception ex){SetError($"Инициализация не выполнена: {ex.Message}");AppendLog($"Initialization error: {ex.GetType().Name}");}
     }
 
     private async Task LoadProfilesAsync()
@@ -85,10 +75,77 @@ public partial class MainWindow:Window
         if(_profileRepository is null)return;
         var profiles=await _profileRepository.GetAllAsync();
         var selector=FindControl<ComboBox>("ProfileSelector")!;
-        selector.ItemsSource=profiles;
-        selector.SelectedIndex=profiles.Count>0?0:-1;
-        if(profiles.Count==0)SetError("Профилей пока нет. Импортируйте VLESS/VMess/Trojan/SS URI или добавьте подписку.");
-        else SetError($"Загружено профилей: {profiles.Count}");
+        selector.ItemsSource=profiles;selector.SelectedIndex=profiles.Count>0?0:-1;
+        SetError(profiles.Count==0?"Профилей пока нет. Вставьте URI профиля и нажмите «Импортировать».":$"Загружено профилей: {profiles.Count}");
+    }
+
+    private async Task ImportProfilesAsync()
+    {
+        try
+        {
+            if(_catalog is null)throw new InvalidOperationException("Хранилище не готово.");
+            var input=FindControl<TextBox>("ProfileImportTextBox")!.Text??string.Empty;
+            if(string.IsNullOrWhiteSpace(input))throw new InvalidOperationException("Вставьте одну или несколько ссылок профилей.");
+            var result=await _catalog.ImportTextAsync(input);
+            await LoadProfilesAsync();
+            FindControl<TextBox>("ProfileImportTextBox")!.Text=string.Empty;
+            SetError($"Импортировано: {result.Added}; дубликатов: {result.SkippedAsDuplicates}; ошибок: {result.Failures.Count}.");
+            AppendLog($"Profile import complete. Added={result.Added}; duplicates={result.SkippedAsDuplicates}; failures={result.Failures.Count}. Credentials stored in DPAPI.");
+        }
+        catch(Exception ex){SetError(ex.Message);AppendLog($"IMPORT ERROR: {ex.GetType().Name}");}
+    }
+
+    private async Task AddSubscriptionAsync()
+    {
+        try
+        {
+            if(_subscriptionRepository is null)throw new InvalidOperationException("Хранилище не готово.");
+            var name=FindControl<TextBox>("SubscriptionNameText")!.Text?.Trim();
+            var url=FindControl<TextBox>("SubscriptionUrlText")!.Text?.Trim();
+            if(string.IsNullOrWhiteSpace(name)||!Uri.TryCreate(url,UriKind.Absolute,out var source))
+                throw new InvalidOperationException("Укажите название и корректный URL подписки.");
+            var subscription=new VpnSubscription(Guid.NewGuid(),name,source,RefreshIntervalMinutes:360);
+            await _subscriptionRepository.SaveAsync(subscription);
+            FindControl<TextBox>("SubscriptionNameText")!.Text=string.Empty;
+            FindControl<TextBox>("SubscriptionUrlText")!.Text=string.Empty;
+            await LoadSubscriptionsAsync();
+            await RefreshOneSubscriptionAsync(subscription,CancellationToken.None);
+            await LoadProfilesAsync();
+        }
+        catch(Exception ex){SetError(ex.Message);AppendLog($"SUBSCRIPTION ERROR: {ex.GetType().Name}");}
+    }
+
+    private async Task LoadSubscriptionsAsync()
+    {
+        if(_subscriptionRepository is null)return;
+        var subs=await _subscriptionRepository.GetAllAsync();
+        var summary=subs.Count==0?"Подписки не добавлены.":string.Join(Environment.NewLine,subs.Select(s=>$"• {s.Name} — {(s.LastUpdated is null?"ожидает обновления":s.LastUpdated.Value.ToLocalTime().ToString("g"))}{(s.LastError is null?"": " · ошибка обновления")}"));
+        FindControl<TextBlock>("SubscriptionSummaryText")!.Text=summary;
+    }
+
+    private async Task RefreshSubscriptionsAsync()
+    {
+        if(_subscriptionRepository is null) return;
+        var subs=await _subscriptionRepository.GetAllAsync();
+        foreach(var sub in subs)await RefreshOneSubscriptionAsync(sub,CancellationToken.None);
+        await LoadSubscriptionsAsync();await LoadProfilesAsync();
+    }
+
+    private async Task RefreshOneSubscriptionAsync(VpnSubscription sub,CancellationToken ct)
+    {
+        if(_subscriptionManager is null||_catalog is null||_subscriptionRepository is null)return;
+        try
+        {
+            var result=await _subscriptionManager.RefreshAsync(sub,ct);
+            var imported=await _catalog.ImportBatchAsync(new ImportBatchResult(result.Profiles,Array.Empty<ImportFailure>()),sub.Name,ct);
+            await _subscriptionRepository.SaveAsync(result.Subscription with{LastError=null},ct);
+            AppendLog($"Subscription refreshed: {sub.Name}; new={imported.Added}; duplicates={imported.SkippedAsDuplicates}; rejected={result.FailedCount}.");
+        }
+        catch(Exception ex) when(ex is not OperationCanceledException)
+        {
+            await _subscriptionRepository.SaveAsync(sub with{LastError=ex.GetType().Name},ct);
+            AppendLog($"Subscription refresh failed: {sub.Name}; {ex.GetType().Name}.");
+        }
     }
 
     private async Task ConnectAsync()
@@ -96,34 +153,27 @@ public partial class MainWindow:Window
         try
         {
             if(!_initialized||_connection is null)throw new InvalidOperationException("Хранилище ещё не инициализировано.");
-            var profile=FindControl<ComboBox>("ProfileSelector")!.SelectedItem as VpnProfile
-                ??throw new InvalidOperationException("Сначала выберите профиль.");
+            var profile=FindControl<ComboBox>("ProfileSelector")!.SelectedItem as VpnProfile??throw new InvalidOperationException("Сначала выберите профиль.");
             var engine=FindControl<ComboBox>("EngineSelector")!.SelectedIndex==1?VpnEngineKind.Xray:VpnEngineKind.SingBox;
             var executable=FindControl<TextBox>("EnginePathText")!.Text?.Trim();
             if(string.IsNullOrWhiteSpace(executable))throw new InvalidOperationException("Укажите путь к исполняемому файлу движка.");
             await _connection.ConnectAsync(profile.Id,engine,Path.GetFullPath(executable),engine==VpnEngineKind.SingBox);
-            SetError("Движок запущен. Проверяйте журнал на сообщения о состоянии TUN и маршрутов.");
+            SetError("Движок запущен. Для TUN проверьте журнал и права Windows.");
         }
         catch(Exception ex){SetError(ex.Message);AppendLog($"CONNECT ERROR: {ex.Message}");}
     }
 
     private async Task DisconnectAsync()
     {
-        try
-        {
-            if(_connection is not null)await _connection.DisconnectAsync();
-            SetError("VPN отключён. Временная конфигурация удалена.");
-        }
+        try{if(_connection is not null)await _connection.DisconnectAsync();SetError("VPN отключён. Временная конфигурация удалена.");}
         catch(Exception ex){SetError($"Ошибка отключения: {ex.Message}");AppendLog($"DISCONNECT ERROR: {ex.Message}");}
     }
 
     private void UpdateEnginePath()
     {
         var engine=FindControl<ComboBox>("EngineSelector")?.SelectedIndex==1?"xray":"sing-box";
-        var executable=engine=="xray"?"xray.exe":"sing-box.exe";
-        var path=Path.Combine(AppContext.BaseDirectory,"engines",engine,executable);
-        var control=FindControl<TextBox>("EnginePathText");
-        if(control is not null)control.Text=path;
+        var path=Path.Combine(AppContext.BaseDirectory,"engines",engine,engine=="xray"?"xray.exe":"sing-box.exe");
+        var control=FindControl<TextBox>("EnginePathText");if(control is not null)control.Text=path;
     }
 
     private void OnStatusChanged(object? sender,EngineRuntimeStatus status)
@@ -132,11 +182,8 @@ public partial class MainWindow:Window
         {
             FindControl<TextBlock>("EngineStateText")!.Text=status.State switch
             {
-                EngineProcessState.Running=>"ДВИЖОК РАБОТАЕТ",
-                EngineProcessState.Starting=>"ЗАПУСК",
-                EngineProcessState.Stopping=>"ОСТАНОВКА",
-                EngineProcessState.Faulted=>"ОШИБКА",
-                _=>"ОТКЛЮЧЕНО"
+                EngineProcessState.Running=>"ДВИЖОК РАБОТАЕТ",EngineProcessState.Starting=>"ЗАПУСК",
+                EngineProcessState.Stopping=>"ОСТАНОВКА",EngineProcessState.Faulted=>"ОШИБКА",_=>"ОТКЛЮЧЕНО"
             };
             FindControl<TextBlock>("EngineDetailsText")!.Text=status.Error??(status.ProcessId is int pid?$"{status.Engine} · PID {pid}":"VPN-подключение не активно");
             FindControl<Button>("ConnectButton")!.IsEnabled=status.State is EngineProcessState.Stopped or EngineProcessState.Faulted;
@@ -145,7 +192,6 @@ public partial class MainWindow:Window
             AppendLog($"Engine state: {status.State}");
         });
     }
-
     private void OnLogReceived(object? sender,string line)=>Dispatcher.UIThread.Post(()=>AppendLog(line));
     private void SetError(string message)=>Dispatcher.UIThread.Post(()=>FindControl<TextBlock>("ErrorText")!.Text=message);
     private void AppendLog(string line)
@@ -157,7 +203,6 @@ public partial class MainWindow:Window
     private async Task ShutdownAsync()
     {
         if(_subscriptionScheduler is not null)await _subscriptionScheduler.DisposeAsync();
-        if(_connection is not null)await _connection.DisposeAsync();
-        else await _engineManager.DisposeAsync();
+        if(_connection is not null)await _connection.DisposeAsync();else await _engineManager.DisposeAsync();
     }
 }

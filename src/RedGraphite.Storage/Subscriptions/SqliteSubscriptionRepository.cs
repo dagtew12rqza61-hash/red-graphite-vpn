@@ -59,10 +59,12 @@ public sealed class SqliteSubscriptionRepository : ISubscriptionRepository
         }
         await using var c=await Open(cancellationToken);
         await using var cmd=c.CreateCommand();
-        cmd.CommandText="""INSERT INTO subscriptions(id,name,source_secret_reference,refresh_interval_minutes,last_updated,last_error)
-          VALUES($id,$name,$secret,$interval,$updated,$error)
-          ON CONFLICT(id) DO UPDATE SET name=excluded.name,source_secret_reference=excluded.source_secret_reference,
-          refresh_interval_minutes=excluded.refresh_interval_minutes,last_updated=excluded.last_updated,last_error=excluded.last_error;""";
+        cmd.CommandText = """
+            INSERT INTO subscriptions(id,name,source_secret_reference,refresh_interval_minutes,last_updated,last_error)
+            VALUES($id,$name,$secret,$interval,$updated,$error)
+            ON CONFLICT(id) DO UPDATE SET name=excluded.name,source_secret_reference=excluded.source_secret_reference,
+              refresh_interval_minutes=excluded.refresh_interval_minutes,last_updated=excluded.last_updated,last_error=excluded.last_error;
+            """;
         cmd.Parameters.AddWithValue("$id",subscription.Id.ToString());cmd.Parameters.AddWithValue("$name",subscription.Name);
         cmd.Parameters.AddWithValue("$secret",reference);cmd.Parameters.AddWithValue("$interval",subscription.RefreshIntervalMinutes);
         cmd.Parameters.AddWithValue("$updated",(object?)subscription.LastUpdated?.ToString("O")??DBNull.Value);
